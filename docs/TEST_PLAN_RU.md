@@ -22,6 +22,15 @@
 
 Не заменять NOT TESTED на PASS. Не называть образ «стабильным» по одному успешному запуску.
 
+## Upstream regression baseline — 2026-12-22
+
+Внешние сообщения ADCDS v2.1.4 по RD03v2 добавлены в
+[отдельный реестр доказательств](UPSTREAM_RD03V2_EVIDENCE_RU.md).
+Issue #60 подтверждает только package installation и IPv4 mwan3
+load balancing/failover на двух simulated uplinks. Issue #62–#65 добавлены
+как регрессионные входы. Это не меняет статусы CI, C build или hardware
+validation этого форка и не закрывает ни одну задачу.
+
 ## 2. Текущий подтверждённый baseline
 
 Snapshot: 2026-11-17. Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`. Bash syntax, exact QSDK archive hash/apply, full sorted 32-patch queue and source/lifecycle guards **PASS** in standalone preflight; CI remains NOT TESTED.
@@ -312,6 +321,21 @@ PREPARE_ONLY успешно собирает pinned sources/feeds и генер�
 - потери/паузы трафика;
 - сообщения notifier registration и ошибки unregister/workqueue.
 
+Дополнительный NSS / flow-offloading контроль по upstream Issue #62:
+
+- Сохранить исходные значения `flow_offloading` и `flow_offloading_hw` отдельно
+  (`uci show firewall | grep -E 'flow_offloading(_hw)?'`).
+- Не включать firewall flow offloading поверх NSS как дополнительный
+  "ускоритель". Upstream maintainer рекомендует оставить его выключенным;
+  сообщения о reboot loop при WAN ещё не доказывают причинность настройки.
+- На втором RD03v2 сравнивать настройки только по одной переменной за прогон.
+  Перед подключением WAN включить netconsole на отдельный проводной порт.
+- Во время обычного NAT и policy-routed traffic снимать `nss-status`,
+  active ECM counters, CPU, per-WAN packet/byte counters и kernel log.
+- Отличать программный flowtable от NSS datapath и от конкретной UCI-настройки
+  hardware flow offloading. Не использовать сторонний UI label как доказательство.
+
+
 **Дополнительная concurrency-проверка ECM-06:** детерминированно подать FIB ADD/DEL после worker snapshot и во время `ecm_db_connection_defunct_ip_version()`. Подтвердить, что callback сразу закрывает gate соответствующего семейства, pending event обрабатывается следующим drain-loop pass, а gate не открывается до пустого pending snapshot под RTNL. Отдельно проверить initial replay/retry без RTNL, а также событие между успешным register_fib_notifier() и readiness arm.
 
 **Критерий PASS:** патч компилируется для точного kernel/feed pin, notifier регистрируется и корректно снимается, нет deadlock/oops/warnings, stale accelerated flows не оставляют трафик на ошибочном WAN, slow-path/re-acceleration измерены.
@@ -343,6 +367,26 @@ PREPARE_ONLY успешно собирает pinned sources/feeds и генер�
 - перезагрузка;
 - проверка памяти и системного журнала;
 - проверка recovery procedure на стендовом устройстве.
+
+Дополнительные upstream RD03v2 regression cases (#63–#65):
+
+- **Wi-Fi 2.4 GHz HE20:** сравнить HE20 и HT20 на нескольких классах клиентов
+  (включая Intel AX201 и современный телефон). Снимать station TX/RX bitrate,
+  retries/failures, channel busy time, LAN-only iperf3 в обоих направлениях,
+  Internet throughput и latency under load. Не форсировать HT20 глобально:
+  upstream follow-up показал, что результат зависит от клиента.
+- **dnsmasq DNS/DHCP UDP:** на вторичном стенде под контролируемой нагрузкой
+  записать `/proc/net/udp`, `Udp: RcvbufErrors` из `/proc/net/snmp`,
+  `ss -uanp`, dnsmasq version/config, MemAvailable и kernel log. Сначала
+  проверить штатные настройки; нестандартные socket buffer values вводить
+  только как отдельную переменную. Не добавлять автоматический restart
+  dnsmasq в production image без воспроизводимого теста.
+- **Q6/QCN6122 soak:** сохранять remoteproc/Q6 assert log, watchdog receipts,
+  Wi-Fi client probes и uptime. Поскольку upstream Issue #65 описал один
+  recoverable assert примерно после 9.5 суток, целевой soak для этого риска
+  должен быть не короче 14 суток либо явно помечаться как более короткий
+  предварительный тест.
+
 
 Зафиксировать продолжительность теста, условия окружающей среды и все неожиданные reboot/thermal/memory события. Длительность теста должна быть названа в отчёте, а не обозначена общим словом «долго».
 
