@@ -56,10 +56,10 @@ class ReleaseStampTests(unittest.TestCase):
 
     def test_reads_legacy_stamp_as_data_without_shell_evaluation(self):
         legacy = (
-            "RD03V2_TAG='v2.1.0'\\n"
-            "RD03V2_BASE='kuncy7/openwrt-nss-edma release " + "a" * 40 + "'\\n"
-            "RD03V2_FEEDS_LOCK='0123456789abcdef'\\n"
-            "RD03V2_REPO='https://example.invalid/rd03v2-ci/packages.adb'\\n"
+            "RD03V2_TAG='v2.1.0'\n"
+            "RD03V2_BASE='kuncy7/openwrt-nss-edma release " + "a" * 40 + "'\n"
+            "RD03V2_FEEDS_LOCK='0123456789abcdef'\n"
+            "RD03V2_REPO='https://example.invalid/rd03v2-ci/packages.adb'\n"
         )
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(legacy, encoding="utf-8")

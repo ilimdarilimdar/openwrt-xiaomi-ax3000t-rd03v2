@@ -6,7 +6,7 @@ The current CI outcome and all remaining engineering actions are tracked in [OPE
 
 ## Automatic static checks
 
-A push to `work/rd03v2-dualwan-mwan3-baseline` and a pull request targeting `main` run:
+A push to `work/rd03v2-dualwan-mwan3-baseline` or a `fix/**` branch, and a pull request targeting `main`, run:
 
 - `git diff --check` and branch ancestry check;
 - Bash syntax checks for shell scripts;
