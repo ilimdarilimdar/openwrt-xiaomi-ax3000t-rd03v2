@@ -31,6 +31,8 @@ def validate_repository_url(value, allow_http=False):
     # written verbatim to distfeeds.list, where those characters would split lines.
     if any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in value):
         raise ValueError("repository URL must not contain ASCII control characters")
+    if any(ch.isspace() for ch in value):
+        raise ValueError("repository URL must not contain whitespace")
     try:
         parsed = urlsplit(value)
     except ValueError as exc:
