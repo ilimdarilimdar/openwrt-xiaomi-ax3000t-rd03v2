@@ -11,6 +11,11 @@ SPEC = importlib.util.spec_from_file_location("release_stamp_v2", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+VERIFY_SPEC = importlib.util.spec_from_file_location(
+    "verify_artifacts", Path(__file__).with_name("verify-artifacts.py"))
+VERIFY = importlib.util.module_from_spec(VERIFY_SPEC)
+VERIFY_SPEC.loader.exec_module(VERIFY)
+
 
 class ReleaseStampTests(unittest.TestCase):
     def setUp(self):
@@ -83,6 +88,38 @@ class ReleaseStampTests(unittest.TestCase):
         self.path.write_text(malicious, encoding="utf-8")
         with self.assertRaises(ValueError):
             MODULE.read_stamp(self.path)
+
+    def test_artifact_verifier_reads_current_json_stamp(self):
+        stamp = MODULE.write_stamp(
+            self.path, "v2.2.0", "base " + "a" * 40, "0123456789abcdef",
+            "https://example.invalid/rd03v2-ci/packages.adb")
+        parsed = VERIFY.stamp(json.dumps(stamp))
+        self.assertEqual(parsed, {
+            "RD03V2_TAG": stamp["tag"],
+            "RD03V2_BASE": stamp["base"],
+            "RD03V2_FEEDS_LOCK": stamp["feeds_lock_sha256"],
+            "RD03V2_REPO": stamp["repository_url"],
+        })
+
+    def test_artifact_verifier_keeps_legacy_stamp_compatibility(self):
+        legacy = (
+            "RD03V2_TAG='v2.1.0'\\n"
+            "RD03V2_BASE='base " + "a" * 40 + "'\\n"
+            "RD03V2_FEEDS_LOCK='0123456789abcdef'\\n"
+            "RD03V2_REPO='http://example.invalid/rd03v2-ci/packages.adb'\\n"
+        )
+        self.assertEqual(VERIFY.stamp(legacy)["RD03V2_TAG"], "v2.1.0")
+        self.assertEqual(
+            VERIFY.stamp(legacy)["RD03V2_REPO"],
+            "http://example.invalid/rd03v2-ci/packages.adb")
+
+    def test_artifact_verifier_rejects_duplicate_json_stamp_fields(self):
+        duplicate = (
+            '{"format":1,"tag":"x","tag":"y","base":"b",'
+            '"feeds_lock_sha256":"0123456789abcdef",'
+            '"repository_url":"https://host.example/packages.adb"}')
+        with self.assertRaisesRegex(ValueError, "duplicate JSON field"):
+            VERIFY.stamp(duplicate)
 
     def test_rejects_duplicate_and_unknown_json_fields(self):
         duplicate = '{"format":1,"tag":"x","tag":"y","base":"b","feeds_lock_sha256":"0123456789abcdef","repository_url":"https://host.example/packages.adb"}'
