@@ -37,8 +37,6 @@ python3 "$V2/tools/verify-artifacts.py" packages "$T/packages" \
 	--apk "$TREE/staging_dir/host/bin/apk" --keys "$V2/keys" ||
 	die "the package repository failed metadata, identity or kernel-dependency verification"
 if [ -n "$LOCAL_DIR" ]; then
-	python3 "$V2/tools/verify-artifacts.py" --packages "$T/packages" --apk "$TREE/staging_dir/host/bin/apk" > "$X/packages-check.txt" ||
-		die 'package verification failed'
 	case "$TAG" in *[!A-Za-z0-9._-]*) die 'unsafe tag';; esac
 	mkdir -p "$LOCAL_DIR/v2"
 	D=$LOCAL_DIR/v2/$TAG
