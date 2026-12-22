@@ -103,10 +103,10 @@ class ReleaseStampTests(unittest.TestCase):
 
     def test_artifact_verifier_keeps_legacy_stamp_compatibility(self):
         legacy = (
-            "RD03V2_TAG='v2.1.0'\\n"
-            "RD03V2_BASE='base " + "a" * 40 + "'\\n"
-            "RD03V2_FEEDS_LOCK='0123456789abcdef'\\n"
-            "RD03V2_REPO='http://example.invalid/rd03v2-ci/packages.adb'\\n"
+            "RD03V2_TAG='v2.1.0'\n"
+            "RD03V2_BASE='base " + "a" * 40 + "'\n"
+            "RD03V2_FEEDS_LOCK='0123456789abcdef'\n"
+            "RD03V2_REPO='http://example.invalid/rd03v2-ci/packages.adb'\n"
         )
         self.assertEqual(VERIFY.stamp(legacy)["RD03V2_TAG"], "v2.1.0")
         self.assertEqual(
