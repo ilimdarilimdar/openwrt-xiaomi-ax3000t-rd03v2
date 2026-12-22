@@ -22,6 +22,14 @@ class PreparedTreeTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="rd03v2-prepared-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
+        self.project = self.root / "project"
+        self.project.mkdir()
+        git(self.project, "init", "-q")
+        git(self.project, "config", "user.name", "RD03v2 project test")
+        git(self.project, "config", "user.email", "rd03v2-project-test@example.invalid")
+        (self.project / "project-input.txt").write_text("project baseline\n", encoding="utf-8")
+        git(self.project, "add", "project-input.txt")
+        git(self.project, "commit", "-m", "project baseline")
         self.tree = self.root / "openwrt"
         self.tree.mkdir()
         git(self.tree, "init", "-q")
@@ -46,41 +54,57 @@ class PreparedTreeTests(unittest.TestCase):
         self.manifest = self.root / "v2-validation/prepared.json"
 
     def test_unchanged_tree_passes(self):
-        MODULE.write_manifest(self.tree, self.manifest)
-        self.assertTrue(MODULE.verify_manifest(self.tree, self.manifest))
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
+        self.assertTrue(MODULE.verify_manifest(self.tree, self.manifest, self.project))
 
     def test_config_change_is_detected(self):
-        MODULE.write_manifest(self.tree, self.manifest)
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
         (self.tree / ".config").write_text("changed\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "control_files"):
-            MODULE.verify_manifest(self.tree, self.manifest)
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
 
     def test_tracked_source_change_is_detected(self):
-        MODULE.write_manifest(self.tree, self.manifest)
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
         (self.tree / "tracked.txt").write_text("modified\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "root_repository"):
-            MODULE.verify_manifest(self.tree, self.manifest)
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
 
     def test_feed_untracked_change_is_detected(self):
-        MODULE.write_manifest(self.tree, self.manifest)
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
         (self.tree / "feeds/nss/overlay.patch").write_text("new patch\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "feeds"):
-            MODULE.verify_manifest(self.tree, self.manifest)
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
 
     def test_feed_package_symlink_change_is_detected(self):
         link = self.tree / "package/feeds/nss/test-package"
         link.parent.mkdir(parents=True)
         (self.tree / "feeds/nss/other.txt").write_text("other\\n", encoding="utf-8")
         link.symlink_to("../../../feeds/nss/base.txt")
-        MODULE.write_manifest(self.tree, self.manifest)
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
         link.unlink()
         link.symlink_to("../../../feeds/nss/other.txt")
         with self.assertRaisesRegex(ValueError, "feed_links"):
-            MODULE.verify_manifest(self.tree, self.manifest)
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
 
-    def test_manifest_must_be_outside_tree(self):
-        with self.assertRaisesRegex(ValueError, "outside"):
-            MODULE.write_manifest(self.tree, self.tree / ".prepared.json")
+    def test_project_source_change_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
+        (self.project / "project-input.txt").write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "project_repository"):
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
+
+    def test_generated_kconfig_metadata_change_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
+        generated = self.tree / "tmp/.config-package.in"
+        generated.parent.mkdir(parents=True, exist_ok=True)
+        generated.write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "generated_dirs"):
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
+
+    def test_manifest_must_be_outside_both_worktrees(self):
+        with self.assertRaisesRegex(ValueError, "outside both"):
+            MODULE.write_manifest(self.tree, self.tree / ".prepared.json", self.project)
+        with self.assertRaisesRegex(ValueError, "outside both"):
+            MODULE.write_manifest(self.tree, self.project / ".prepared.json", self.project)
 
 
 if __name__ == "__main__":

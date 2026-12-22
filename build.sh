@@ -177,7 +177,7 @@ TREE=$(cd "$TREE" && pwd)
 mkdir -p "$WS/v2-validation"
 PREPARED_ID=$(printf '%s' "$TREE" | sha256sum | cut -c1-32)
 PREPARED_MANIFEST="$WS/v2-validation/prepared-$PREPARED_ID.json"
-python3 "$V2/tools/prepared-tree-v2.py" create --tree "$TREE" --manifest "$PREPARED_MANIFEST"
+python3 "$V2/tools/prepared-tree-v2.py" create --tree "$TREE" --manifest "$PREPARED_MANIFEST" --source-repo "$V2"
 
 [ "${PREPARE_ONLY:-0}" = 1 ] && { echo "PREPARE_ONLY: stopping before make"; exit 0; }
 

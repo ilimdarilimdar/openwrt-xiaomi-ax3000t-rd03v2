@@ -16,7 +16,7 @@ mkdir -p "$WS/v2-validation"
 PREPARED_ID=$(printf '%s' "$TREE" | sha256sum | cut -c1-32)
 PREPARED_MANIFEST="$WS/v2-validation/prepared-$PREPARED_ID.json"
 [ -f "$PREPARED_MANIFEST" ] || die 'prepared-state manifest missing; rerun build.sh with PREPARE_ONLY=1'
-python3 "$V2/tools/prepared-tree-v2.py" verify --tree "$TREE" --manifest "$PREPARED_MANIFEST" ||
+python3 "$V2/tools/prepared-tree-v2.py" verify --tree "$TREE" --manifest "$PREPARED_MANIFEST" --source-repo "$V2" ||
 	die 'prepared tree changed after PREPARE_ONLY; prepare it again before building'
 exec 9>"$WS/v2-validation/heavy-workload.lock"
 flock -n 9 || die 'another heavy local workload is active'

@@ -68,11 +68,31 @@ def feed_links(tree):
     return result
 
 
-def snapshot(tree):
+def directory_state(directory):
+    directory = Path(directory)
+    result = {}
+    if directory.is_dir():
+        for path in sorted(directory.rglob("*")):
+            relative = str(path.relative_to(directory))
+            if path.is_symlink():
+                value = b"symlink\0" + os.fsencode(os.readlink(path))
+            elif path.is_file():
+                value = b"file\0" + path.read_bytes()
+            else:
+                continue
+            result[relative] = sha256(value)
+    return result
+
+
+def snapshot(tree, source_repo):
     tree = Path(tree).resolve(strict=True)
+    source_repo = Path(source_repo).resolve(strict=True)
     if not (tree / ".git").exists():
         raise ValueError("prepared tree is not a Git worktree")
+    if not (source_repo / ".git").exists():
+        raise ValueError("project source is not a Git worktree")
     root_state = repository_state(tree)
+    project_state = repository_state(source_repo)
     feeds = tree / "feeds"
     feed_states = {}
     if feeds.is_dir():
@@ -90,23 +110,27 @@ def snapshot(tree):
             control[relative] = None
     return {
         "tree": str(tree),
+        "source_repo": str(source_repo),
+        "project_repository": project_state,
         "root_repository": root_state,
         "feeds": feed_states,
         "feed_links": feed_links(tree),
+        "generated_dirs": {"tmp": directory_state(tree / "tmp")},
         "control_files": control,
     }
 
 
-def write_manifest(tree, output):
+def write_manifest(tree, output, source_repo):
     tree = Path(tree).resolve(strict=True)
+    source_repo = Path(source_repo).resolve(strict=True)
     output = Path(output).resolve()
-    try:
-        output.relative_to(tree)
-    except ValueError:
-        pass
-    else:
-        raise ValueError("prepared-state manifest must be stored outside the build tree")
-    manifest = {"format": FORMAT, "snapshot": snapshot(tree)}
+    for root in (tree, source_repo):
+        try:
+            output.relative_to(root)
+        except ValueError:
+            continue
+        raise ValueError("prepared-state manifest must be stored outside both Git worktrees")
+    manifest = {"format": FORMAT, "snapshot": snapshot(tree, source_repo)}
     output.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=output.name + ".", dir=str(output.parent))
     try:
@@ -126,19 +150,21 @@ def write_manifest(tree, output):
     return manifest
 
 
-def verify_manifest(tree, manifest_path):
+def verify_manifest(tree, manifest_path, source_repo):
     try:
         recorded = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError("cannot read prepared-state manifest: " + str(exc)) from exc
-    if not isinstance(recorded, dict) or set(recorded) != {"format", "snapshot"} or recorded["format"] != FORMAT:
+    if (not isinstance(recorded, dict) or set(recorded) != {"format", "snapshot"}
+            or type(recorded.get("format")) is not int or recorded["format"] != FORMAT
+            or not isinstance(recorded.get("snapshot"), dict)):
         raise ValueError("unsupported or malformed prepared-state manifest")
-    current = snapshot(tree)
+    current = snapshot(tree, source_repo)
     expected = recorded["snapshot"]
     if current != expected:
         changed = sorted(key for key in set(current) | set(expected)
                          if current.get(key) != expected.get(key))
-        raise ValueError("prepared tree changed after PREPARE_ONLY: " + ", ".join(changed))
+        raise ValueError("prepared state changed after PREPARE_ONLY: " + ", ".join(changed))
     return True
 
 
@@ -148,16 +174,18 @@ def main():
     create = commands.add_parser("create", help="record prepared state outside the build tree")
     create.add_argument("--tree", required=True, type=Path)
     create.add_argument("--manifest", required=True, type=Path)
+    create.add_argument("--source-repo", required=True, type=Path)
     verify = commands.add_parser("verify", help="reject changes since PREPARE_ONLY")
     verify.add_argument("--tree", required=True, type=Path)
     verify.add_argument("--manifest", required=True, type=Path)
+    verify.add_argument("--source-repo", required=True, type=Path)
     args = parser.parse_args()
     try:
         if args.command == "create":
-            write_manifest(args.tree, args.manifest)
+            write_manifest(args.tree, args.manifest, args.source_repo)
             print("prepared tree manifest: created " + str(args.manifest))
         else:
-            verify_manifest(args.tree, args.manifest)
+            verify_manifest(args.tree, args.manifest, args.source_repo)
             print("prepared tree integrity: PASS")
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, "prepared-tree-v2: " + str(exc) + "\n")
