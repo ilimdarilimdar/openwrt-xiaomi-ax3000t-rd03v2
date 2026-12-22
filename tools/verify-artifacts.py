@@ -56,27 +56,15 @@ def stamp(text):
     try:
         parsed = json.loads(text, object_pairs_hook=_unique_json_object)
     except json.JSONDecodeError:
-        parsed = None
-    if parsed is not None:
+        value = RELEASE_STAMP._read_legacy_stamp(text)
+    else:
         value = RELEASE_STAMP.validate_stamp(parsed)
-        return {
-            'RD03V2_TAG': value['tag'],
-            'RD03V2_BASE': value['base'],
-            'RD03V2_FEEDS_LOCK': value['feeds_lock_sha256'],
-            'RD03V2_REPO': value['repository_url'],
-        }
-
-    result = {}
-    for line in text.splitlines():
-        if not re.match(r'^RD03V2_[A-Z_]+=',
- line):
-            continue
-        key, value = line.split('=', 1)
-        fields = shlex.split(value)
-        if len(fields) != 1:
-            raise ValueError('invalid release stamp')
-        result[key] = fields[0]
-    return result
+    return {
+        'RD03V2_TAG': value['tag'],
+        'RD03V2_BASE': value['base'],
+        'RD03V2_FEEDS_LOCK': value['feeds_lock_sha256'],
+        'RD03V2_REPO': value['repository_url'],
+    }
 
 
 def manifest(db):
