@@ -58,6 +58,16 @@ def repository_state(repo):
     }
 
 
+def feed_links(tree):
+    directory = Path(tree) / "package/feeds"
+    result = {}
+    if directory.is_dir():
+        for path in sorted(directory.rglob("*")):
+            if path.is_symlink():
+                result[str(path.relative_to(tree))] = os.readlink(path)
+    return result
+
+
 def snapshot(tree):
     tree = Path(tree).resolve(strict=True)
     if not (tree / ".git").exists():
@@ -82,6 +92,7 @@ def snapshot(tree):
         "tree": str(tree),
         "root_repository": root_state,
         "feeds": feed_states,
+        "feed_links": feed_links(tree),
         "control_files": control,
     }
 

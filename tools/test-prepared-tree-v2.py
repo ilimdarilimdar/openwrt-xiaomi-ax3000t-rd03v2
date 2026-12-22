@@ -67,6 +67,17 @@ class PreparedTreeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "feeds"):
             MODULE.verify_manifest(self.tree, self.manifest)
 
+    def test_feed_package_symlink_change_is_detected(self):
+        link = self.tree / "package/feeds/nss/test-package"
+        link.parent.mkdir(parents=True)
+        (self.tree / "feeds/nss/other.txt").write_text("other\\n", encoding="utf-8")
+        link.symlink_to("../../../feeds/nss/base.txt")
+        MODULE.write_manifest(self.tree, self.manifest)
+        link.unlink()
+        link.symlink_to("../../../feeds/nss/other.txt")
+        with self.assertRaisesRegex(ValueError, "feed_links"):
+            MODULE.verify_manifest(self.tree, self.manifest)
+
     def test_manifest_must_be_outside_tree(self):
         with self.assertRaisesRegex(ValueError, "outside"):
             MODULE.write_manifest(self.tree, self.tree / ".prepared.json")

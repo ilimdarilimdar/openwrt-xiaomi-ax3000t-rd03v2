@@ -54,6 +54,22 @@ class ReleaseStampTests(unittest.TestCase):
             MODULE.write_stamp(self.path, "v2.2", "base", "not-a-hash",
                                "https://host.example/path/packages.adb")
 
+    def test_reads_legacy_stamp_as_data_without_shell_evaluation(self):
+        legacy = (
+            "RD03V2_TAG='v2.1.0'\\n"
+            "RD03V2_BASE='kuncy7/openwrt-nss-edma release " + "a" * 40 + "'\\n"
+            "RD03V2_FEEDS_LOCK='0123456789abcdef'\\n"
+            "RD03V2_REPO='https://example.invalid/rd03v2-ci/packages.adb'\\n"
+        )
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(legacy, encoding="utf-8")
+        self.assertEqual(MODULE.read_stamp(self.path)["tag"], "v2.1.0")
+
+        malicious = legacy.replace("v2.1.0", "v2.1.0';touch /tmp/rd03v2-pwned;#")
+        self.path.write_text(malicious, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            MODULE.read_stamp(self.path)
+
     def test_rejects_duplicate_and_unknown_json_fields(self):
         duplicate = '{"format":1,"tag":"x","tag":"y","base":"b","feeds_lock_sha256":"0123456789abcdef","repository_url":"https://host.example/packages.adb"}'
         self.path.parent.mkdir(parents=True)

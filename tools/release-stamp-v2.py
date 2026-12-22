@@ -48,7 +48,7 @@ def validate_repository_url(value):
 def validate_stamp(stamp):
     if not isinstance(stamp, dict) or set(stamp) != FIELDS:
         raise ValueError("release stamp must contain exactly the documented fields")
-    if stamp.get("format") != 1:
+    if type(stamp.get("format")) is not int or stamp.get("format") != 1:
         raise ValueError("unsupported release stamp format")
     validate_tag(stamp.get("tag"))
     validate_repository_url(stamp.get("repository_url"))
@@ -70,11 +70,35 @@ def _unique_object(pairs):
     return result
 
 
+def _read_legacy_stamp(raw):
+    mapping = {
+        "RD03V2_TAG": "tag",
+        "RD03V2_BASE": "base",
+        "RD03V2_FEEDS_LOCK": "feeds_lock_sha256",
+        "RD03V2_REPO": "repository_url",
+    }
+    values = {}
+    for line in raw.splitlines():
+        match = re.fullmatch(r"(RD03V2_[A-Z_]+)='([^']*)'", line)
+        if not match or match.group(1) not in mapping or mapping[match.group(1)] in values:
+            raise ValueError("invalid legacy release stamp")
+        values[mapping[match.group(1)]] = match.group(2)
+    if set(values) != set(mapping.values()):
+        raise ValueError("incomplete legacy release stamp")
+    return validate_stamp({"format": 1, **values})
+
+
 def read_stamp(path):
     try:
-        stamp = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raw = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
         raise ValueError("cannot read release stamp: " + str(exc)) from exc
+    try:
+        stamp = json.loads(raw, object_pairs_hook=_unique_object)
+    except json.JSONDecodeError:
+        # Existing v2 images used a fixed four-line shell assignment file. Parse that
+        # exact grammar as plain text; never source it or evaluate any part of it.
+        return _read_legacy_stamp(raw)
     return validate_stamp(stamp)
 
 

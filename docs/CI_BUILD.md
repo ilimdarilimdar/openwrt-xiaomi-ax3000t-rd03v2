@@ -11,6 +11,9 @@ A push to `work/rd03v2-dualwan-mwan3-baseline` and a pull request targeting `mai
 - `git diff --check` and branch ancestry check;
 - Bash syntax checks for shell scripts;
 - Python bytecode compilation for `tools/`;
+- JSON release-stamp tests, including malformed URL and legacy-stamp parsing without shell evaluation;
+- PREPARE_ONLY tree-integrity tests for configuration, source, feed and package-feed-symlink drift;
+- NFC transfer logging/redaction scenario tests;
 - disposable P-256 signing-key helper test: install, idempotent resume, mismatch rejection and partial-pair rejection;
 - static guard for the RD03v2-only `luci-app-nss` dependency patch;
 - RD03v2 target, NSS profile, mwan3 package and image manifest assertions;
@@ -64,7 +67,7 @@ For a local resumed build, `build.sh` also writes a versioned integrity manifest
 
 For a push event, the full build job runs only when the commit message contains `[full-build]`. A manual `workflow_dispatch` runs the full build only when its `full_build` boolean input is explicitly `true` and PREPARE_ONLY succeeds.
 
-A full-build run does not use the owner's release key. It generates a disposable P-256 EC keypair on the ephemeral GitHub runner, substitutes the public key only in that runner's checkout, and uses it to sign the temporary package index. The private key is not committed, printed, or uploaded. It disappears when the runner is destroyed.
+A full-build run does not use the owner's release key. It generates a disposable P-256 EC keypair on the ephemeral GitHub runner, substitutes the public key only in that runner's checkout, and uses it to sign the temporary package index. The private key is not committed, printed, or uploaded. It disappears when the runner is destroyed. After `build.sh` completes its image verification, CI also runs `test-package-verifier.py` against signed package fixtures, including deliberately invalid repository/index cases.
 
 The build is stamped with an `example.invalid` package-repository URL. This deliberately makes the CI image unsuitable for installation as a user-facing release. The workflow uploads logs and configuration only; it never publishes sysupgrade images or package repositories. A real release still requires the owner's long-term signing key, a real package repository URL, release artifacts, and separate review.
 
