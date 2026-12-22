@@ -40,6 +40,9 @@ class ReleaseStampTests(unittest.TestCase):
             "https://host.example/a/../packages.adb",
             "https://host.example/a//packages.adb",
             "https://host.example/path with space/packages.adb",
+            # urlsplit() strips leading ASCII spaces before parsing; reject the original value.
+            " https://host.example/path/packages.adb",
+            "https://host.example/path/packages.adb ",
             # urlsplit() strips these controls, so the pre-parse guard must reject them.
             "https://host.example/a\nb/packages.adb",
             "https://host.example/a\rb/packages.adb",
