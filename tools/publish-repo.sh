@@ -33,6 +33,9 @@ TAG=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field tag) |
 case "$TAG" in '') die 'empty release tag';; DEV-*) [ -n "$LOCAL_DIR" ] || die "development build ($TAG)";; esac
 "$TREE/staging_dir/host/bin/apk" verify --keys-dir "$V2/keys" "$T/packages/packages.adb" >/dev/null 2>&1 ||
 	die "the package index does not verify against keys/public-key.pem"
+python3 "$V2/tools/verify-artifacts.py" packages "$T/packages" \
+	--apk "$TREE/staging_dir/host/bin/apk" --keys "$V2/keys" ||
+	die "the package repository failed metadata, identity or kernel-dependency verification"
 if [ -n "$LOCAL_DIR" ]; then
 	python3 "$V2/tools/verify-artifacts.py" --packages "$T/packages" --apk "$TREE/staging_dir/host/bin/apk" > "$X/packages-check.txt" ||
 		die 'package verification failed'
@@ -59,7 +62,15 @@ if [ ! -d "$WT" ]; then
 		touch "$WT/.nojekyll"
 	fi
 fi
+WT=$(cd "$WT" && pwd)
 [ "$(git -C "$WT" symbolic-ref --short HEAD)" = gh-pages ] || die "$WT is not on gh-pages"
+git -C "$REPO" worktree list --porcelain | grep -qxF "worktree $WT" ||
+	die "$WT is not a registered worktree of $REPO"
+status=$(git -C "$WT" status --porcelain=v1 --untracked-files=all)
+case "$status" in
+	''|'?? .nojekyll') ;;
+	*) die "Pages worktree is dirty; review or clean it before staging a release" ;;
+esac
 D=$WT/v2/$TAG
 [ -e "$D" ] && die "$D exists; a published release's repository is never replaced"
 mkdir -p "$D"
