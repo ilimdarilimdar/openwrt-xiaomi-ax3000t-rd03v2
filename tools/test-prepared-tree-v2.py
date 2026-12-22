@@ -100,6 +100,22 @@ class PreparedTreeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "generated_dirs"):
             MODULE.verify_manifest(self.tree, self.manifest, self.project)
 
+    def test_generated_tmp_root_replacement_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
+        generated = self.tree / "tmp"
+        generated.write_text("not a directory\\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "generated_dirs"):
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
+
+    def test_old_manifest_format_is_rejected(self):
+        import json
+        MODULE.write_manifest(self.tree, self.manifest, self.project)
+        manifest = json.loads(self.manifest.read_text(encoding="utf-8"))
+        manifest["format"] = 1
+        self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unsupported or malformed"):
+            MODULE.verify_manifest(self.tree, self.manifest, self.project)
+
     def test_manifest_must_be_outside_both_worktrees(self):
         with self.assertRaisesRegex(ValueError, "outside both"):
             MODULE.write_manifest(self.tree, self.tree / ".prepared.json", self.project)

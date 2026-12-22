@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-FORMAT = 1
+FORMAT = 2
 CONTROL_FILES = (
     ".config",
     ".config.v2-wanted",
@@ -71,19 +71,24 @@ def directory_state(directory):
     directory = Path(directory)
     if directory.is_symlink():
         return {"@root": sha256(b"symlink\0" + os.fsencode(os.readlink(directory)))}
+    if directory.is_file():
+        return {"@root": sha256(b"file\0" + directory.read_bytes())}
+    if not directory.exists():
+        return {"@root": sha256(b"missing\0")}
+    if not directory.is_dir():
+        return {"@root": sha256(b"special\0")}
     result = {}
-    if directory.is_dir():
-        for path in sorted(directory.rglob("*")):
-            relative = str(path.relative_to(directory))
-            if path.is_symlink():
-                value = b"symlink\0" + os.fsencode(os.readlink(path))
-            elif path.is_file():
-                value = b"file\0" + path.read_bytes()
-            elif path.is_dir():
-                value = b"directory\0"
-            else:
-                value = b"special\0"
-            result[relative] = sha256(value)
+    for path in sorted(directory.rglob("*")):
+        relative = str(path.relative_to(directory))
+        if path.is_symlink():
+            value = b"symlink\0" + os.fsencode(os.readlink(path))
+        elif path.is_file():
+            value = b"file\0" + path.read_bytes()
+        elif path.is_dir():
+            value = b"directory\0"
+        else:
+            value = b"special\0"
+        result[relative] = sha256(value)
     return result
 
 
