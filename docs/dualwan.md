@@ -47,6 +47,58 @@ The authoritative task list and closure criteria are in
 - Runtime firewall4/mwan3, Dual-WAN failover, conntrack marks, ECM/NSS datapath, throughput, RTT, jitter, packet loss and game traffic are **NOT TESTED**. Primary home router remains on stock MiWiFi; testing is reserved for a second RD03v2 after build and recovery gates pass.
 
 
+## Upstream field evidence — 2026-12-22
+
+The current upstream reference is ADCDS **v2.1.4** for RD03v2. Its
+[release validation](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/blob/v2.1.4/VALIDATION.md)
+reports a wired routed test of 931/932 Mbit/s with ECM acceleration and about
+95% CPU idle. This is a useful single-router NSS datapath baseline, not a
+Dual-WAN aggregate benchmark.
+
+Upstream [Issue #60](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/60)
+records that missing nft-backed iptables dependencies were added to the
+v2.1.4 package feed. The maintainer reports successful mwan3 installation,
+IPv4 load balancing and failover on an RD03v2 with **two simulated uplinks**;
+a user confirmed package installation and policy setup. Treat this as
+package/integration evidence only. Real ISP links, physical cable-pull
+failover, long-duration operation, per-flow NSS counters and throughput
+distribution remain unverified upstream.
+
+The v2.1.4 upstream validation also says that its v2 bench did not reproduce
+the earlier ECM/mwan3 issue #36 and that the full mwan3 + PPPoE test rig is
+still needed. The v2.1.4 ECM does not contain the v1.14 FIB-rule notifier
+patch. This fork's patch 9002 is a **separate v2/QSDK 14.0 implementation**;
+it must pass this fork's exact-source preflight, full compile/verifier,
+fault-injection and hardware tests before it can be considered functional.
+
+### NSS and firewall flow offloading
+
+Upstream [Issue #62](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/62)
+contains WAN-triggered reboot reports. The maintainer's guidance is to keep
+firewall flow offloading disabled when NSS is active: NSS already accelerates
+eligible routed flows, and the firewall flow-offloading path can divert them
+from the intended NSS path. A later user report says disabling flow offloading
+stopped their reboots, but no crash log or causal proof was supplied.
+
+For this fork:
+
+- Do not turn on generic firewall flow offloading as a way to "add another
+  accelerator" on top of NSS.
+- Record `flow_offloading` and `flow_offloading_hw` separately; do not assume
+  a third-party UI's "hardware offload" toggle maps to a particular UCI field.
+- Preserve the image's verified defaults. Only compare alternative settings
+  on the isolated second RD03v2, one variable at a time, with netconsole,
+  `nss-status`, active ECM counters and per-WAN packet captures.
+- A non-zero ECM active-flow counter during traffic is evidence for active
+  acceleration; loaded modules or a banner saying "NSS active" are not enough.
+
+Additional upstream field reports are tracked in
+[UPSTREAM_RD03V2_EVIDENCE_RU.md](UPSTREAM_RD03V2_EVIDENCE_RU.md):
+#63 (client-dependent 2.4 GHz HE20 rate collapse), #64 (dnsmasq UDP receive
+report with non-stock settings and unconfirmed cause), and #65 (one Q6
+assertion followed by automatic radio recovery). These are regression-test
+inputs, not evidence that every RD03v2 will fail.
+
 ## v1.x reference and the separate v2 port
 
 The ADCDS v1.x line already addressed the ECM/mwan3 policy-routing problem in
