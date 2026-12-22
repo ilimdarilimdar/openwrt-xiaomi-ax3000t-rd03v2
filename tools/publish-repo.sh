@@ -31,8 +31,6 @@ STAMP="$X/r/etc/rd03v2-release"
 TAG=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field tag) ||
 	die "invalid JSON release stamp"
 case "$TAG" in '') die 'empty release tag';; DEV-*) [ -n "$LOCAL_DIR" ] || die "development build ($TAG)";; esac
-"$TREE/staging_dir/host/bin/apk" verify --keys-dir "$V2/keys" "$T/packages/packages.adb" >/dev/null 2>&1 ||
-	die "the package index does not verify against keys/public-key.pem"
 python3 "$V2/tools/verify-artifacts.py" packages "$T/packages" \
 	--apk "$TREE/staging_dir/host/bin/apk" --keys "$V2/keys" ||
 	die "the package repository failed metadata, identity or kernel-dependency verification"
