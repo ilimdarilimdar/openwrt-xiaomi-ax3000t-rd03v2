@@ -26,9 +26,10 @@ cleanup() { rm -rf "$X"; [ -z "$STAGE" ] || rm -rf "$STAGE"; }
 trap cleanup EXIT
 tar -xOf "$T/$P-squashfs-sysupgrade.bin" --wildcards 'sysupgrade-*/root' > "$X/root.sqfs"
 unsquashfs -q -d "$X/r" "$X/root.sqfs" etc/rd03v2-release >/dev/null 2>&1 || :
-[ -f "$X/r/etc/rd03v2-release" ] || die "no /etc/rd03v2-release in the sysupgrade image"
-. "$X/r/etc/rd03v2-release"
-TAG=$RD03V2_TAG
+STAMP="$X/r/etc/rd03v2-release"
+[ -f "$STAMP" ] || die "no /etc/rd03v2-release in the sysupgrade image"
+TAG=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field tag) ||
+	die "invalid JSON release stamp"
 case "$TAG" in '') die 'empty release tag';; DEV-*) [ -n "$LOCAL_DIR" ] || die "development build ($TAG)";; esac
 "$TREE/staging_dir/host/bin/apk" verify --keys-dir "$V2/keys" "$T/packages/packages.adb" >/dev/null 2>&1 ||
 	die "the package index does not verify against keys/public-key.pem"

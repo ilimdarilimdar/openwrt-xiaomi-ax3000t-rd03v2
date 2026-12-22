@@ -90,7 +90,17 @@ X=$W/root
 tar -xOf "$T/$P-squashfs-sysupgrade.bin" --wildcards 'sysupgrade-*/root' > "$W/root.sqfs" 2>/dev/null &&
 	{ unsquashfs -q -d "$X" "$W/root.sqfs" >/dev/null 2>&1 || :; }
 if [ -f "$X/etc/rd03v2-release" ] && [ -f "$X/lib/apk/db/installed" ]; then
-	. /dev/stdin <<<"$(grep -E '^RD03V2_[A-Z_]+=' "$X/etc/rd03v2-release" 2>/dev/null)"
+	STAMP="$X/etc/rd03v2-release"
+	if python3 "$V2/tools/release-stamp-v2.py" validate --file "$STAMP" >/dev/null 2>&1; then
+		stamp_ok=yes
+		RD03V2_BASE=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field base)
+		RD03V2_REPO=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field repository_url)
+	else
+		stamp_ok=no
+		RD03V2_BASE=''
+		RD03V2_REPO=''
+	fi
+	chk "release stamp JSON schema" "$stamp_ok" yes
 	# The installed packages, from the image's own apk database ("name - version", as a
 	# manifest): with per-device rootfs, the target's .manifest covers only the shared root.
 	M=$W/manifest.txt

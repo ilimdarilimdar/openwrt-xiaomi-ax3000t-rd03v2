@@ -173,6 +173,12 @@ done
 (cd "$TREE" && ./scripts/diffconfig.sh >"$TREE/diffconfig.txt")
 echo "config: $(wc -l <"$TREE/diffconfig.txt") diffconfig lines"
 
+TREE=$(cd "$TREE" && pwd)
+mkdir -p "$WS/v2-validation"
+PREPARED_ID=$(printf '%s' "$TREE" | sha256sum | cut -c1-32)
+PREPARED_MANIFEST="$WS/v2-validation/prepared-$PREPARED_ID.json"
+python3 "$V2/tools/prepared-tree-v2.py" create --tree "$TREE" --manifest "$PREPARED_MANIFEST"
+
 [ "${PREPARE_ONLY:-0}" = 1 ] && { echo "PREPARE_ONLY: stopping before make"; exit 0; }
 
 # 8-10. This helper also resumes a PREPARE_ONLY tree without destroying it.

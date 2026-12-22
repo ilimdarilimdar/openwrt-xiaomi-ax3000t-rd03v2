@@ -58,6 +58,8 @@ After static checks pass, GitHub Actions runs the normal project `build.sh` with
 
 The preparation stage does not require the private signing key. The project build script skips signing-key validation and installation only for `PREPARE_ONLY=1`; all full builds still require the matching private key. A green preparation job is **not** a full firmware build. The preparation tree's generated `tmp/.config-package.in` is diagnostic evidence, not an image artifact.
 
+For a local resumed build, `build.sh` also writes a versioned integrity manifest under the workspace's `v2-validation/` directory, outside the OpenWrt tree. It fingerprints the prepared Git worktree, feed worktrees, untracked feed-overlay files, generated configuration and release-repository inputs. `finish-build-v2.sh` verifies that state before installing the signing key or compiling. A mismatch is a hard stop: rerun `build.sh` with `PREPARE_ONLY=1` rather than editing the prepared tree in place. The embedded `rd03v2-release` metadata is JSON and is read as data; scripts must not source or evaluate it.
+
 ## Full build
 
 For a push event, the full build job runs only when the commit message contains `[full-build]`. A manual `workflow_dispatch` runs the full build only when its `full_build` boolean input is explicitly `true` and PREPARE_ONLY succeeds.

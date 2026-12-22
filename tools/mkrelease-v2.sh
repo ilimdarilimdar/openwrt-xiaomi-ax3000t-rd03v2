@@ -27,18 +27,12 @@ trap cleanup EXIT
 tar -xOf "$T/$P-squashfs-sysupgrade.bin" --wildcards 'sysupgrade-*/root' > "$X/root.sqfs"
 unsquashfs -q -d "$X/r" "$X/root.sqfs" etc/rd03v2-release lib/apk/db/installed >/dev/null 2>&1 || :
 [ -f "$X/r/etc/rd03v2-release" ] || die 'image has no release stamp'
-# Parse only known stamp fields and quote their values before evaluating.
-eval "$(python3 - "$X/r/etc/rd03v2-release" <<'PY'
-import shlex,sys
-for line in open(sys.argv[1]):
- if line.startswith(('RD03V2_TAG=', 'RD03V2_REPO=')):
-  key,value=line.rstrip().split('=',1)
-  words=shlex.split(value)
-  if len(words)!=1:raise SystemExit('invalid stamp')
-  print(key+'='+shlex.quote(words[0]))
-PY
-)"
-TAG=${RD03V2_TAG:?missing tag}
+# Read validated JSON data. Release metadata is never interpreted as shell code.
+STAMP="$X/r/etc/rd03v2-release"
+TAG=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field tag) ||
+	die 'invalid release stamp or missing tag'
+RD03V2_REPO=$(python3 "$V2/tools/release-stamp-v2.py" get --file "$STAMP" --field repository_url) ||
+	die 'invalid release stamp or missing repository URL'
 case "$TAG" in *[!A-Za-z0-9._-]*|'') die 'unsafe tag';; esac
 if [ "$LOCAL" = 1 ]; then
  [ -n "$EXPECT_URL" ] || die '--local needs --expect-repo-url'

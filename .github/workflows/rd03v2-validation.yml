@@ -73,6 +73,14 @@ jobs:
           python3 -m compileall -q tools
           echo "PASS Python syntax: tools/"
 
+      - name: Test release stamp, prepared-tree integrity and NFC redaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/test-release-stamp-v2.py
+          python3 tools/test-prepared-tree-v2.py
+          python3 tools/test-nfc-logging.py
+
       - name: Validate streamed build logs and pipe failure propagation
         shell: bash
         run: |
@@ -356,7 +364,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-user device-tree-compiler
 
-      - name: Build and run verify-v2
+      - name: Build, run verify-v2 and test package-verifier negatives
         shell: bash
         env:
           JOBS: "2"
@@ -365,6 +373,7 @@ jobs:
         run: |
           set -euo pipefail
           ./build.sh
+          python3 tools/test-package-verifier.py openwrt-v2
 
       - name: Upload build logs only (never publish CI images)
         if: always()

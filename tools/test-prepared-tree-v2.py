@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Regression tests for the PREPARE_ONLY tree fingerprint."""
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+MODULE_PATH = Path(__file__).with_name("prepared-tree-v2.py")
+SPEC = importlib.util.spec_from_file_location("prepared_tree_v2", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
+
+
+class PreparedTreeTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="rd03v2-prepared-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.tree = self.root / "openwrt"
+        self.tree.mkdir()
+        git(self.tree, "init", "-q")
+        git(self.tree, "config", "user.name", "RD03v2 test")
+        git(self.tree, "config", "user.email", "rd03v2-test@example.invalid")
+        (self.tree / "tracked.txt").write_text("baseline\n", encoding="utf-8")
+        git(self.tree, "add", "tracked.txt")
+        git(self.tree, "commit", "-m", "baseline")
+        for name in (".config", ".config.v2-wanted", "diffconfig.txt", "feeds.conf.default",
+                     "files/etc/rd03v2-release", "files/etc/apk/repositories.d/distfeeds.list"):
+            path = self.tree / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name + "\n", encoding="utf-8")
+        feed = self.tree / "feeds/nss"
+        feed.mkdir(parents=True)
+        git(feed, "init", "-q")
+        git(feed, "config", "user.name", "RD03v2 test")
+        git(feed, "config", "user.email", "rd03v2-test@example.invalid")
+        (feed / "base.txt").write_text("feed baseline\n", encoding="utf-8")
+        git(feed, "add", "base.txt")
+        git(feed, "commit", "-m", "feed baseline")
+        self.manifest = self.root / "v2-validation/prepared.json"
+
+    def test_unchanged_tree_passes(self):
+        MODULE.write_manifest(self.tree, self.manifest)
+        self.assertTrue(MODULE.verify_manifest(self.tree, self.manifest))
+
+    def test_config_change_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest)
+        (self.tree / ".config").write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "control_files"):
+            MODULE.verify_manifest(self.tree, self.manifest)
+
+    def test_tracked_source_change_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest)
+        (self.tree / "tracked.txt").write_text("modified\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "root_repository"):
+            MODULE.verify_manifest(self.tree, self.manifest)
+
+    def test_feed_untracked_change_is_detected(self):
+        MODULE.write_manifest(self.tree, self.manifest)
+        (self.tree / "feeds/nss/overlay.patch").write_text("new patch\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "feeds"):
+            MODULE.verify_manifest(self.tree, self.manifest)
+
+    def test_manifest_must_be_outside_tree(self):
+        with self.assertRaisesRegex(ValueError, "outside"):
+            MODULE.write_manifest(self.tree, self.tree / ".prepared.json")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

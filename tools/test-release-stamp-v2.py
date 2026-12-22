@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Regression tests for the JSON release stamp and URL validation."""
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+MODULE_PATH = Path(__file__).with_name("release-stamp-v2.py")
+SPEC = importlib.util.spec_from_file_location("release_stamp_v2", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class ReleaseStampTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="rd03v2-stamp-")
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name) / "etc/rd03v2-release"
+
+    def test_round_trip_production_and_ci_urls(self):
+        for url in (
+            "https://adcds.github.io/openwrt-xiaomi-ax3000t-rd03v2/v2/v2.2.0/packages.adb",
+            "https://example.invalid/rd03v2-ci/packages.adb",
+        ):
+            stamp = MODULE.write_stamp(self.path, "v2.2.0", "kuncy7/openwrt-nss-edma release " + "a" * 40,
+                                       "0123456789abcdef", url)
+            self.assertEqual(MODULE.read_stamp(self.path), stamp)
+            self.assertEqual(MODULE.read_stamp(self.path)["repository_url"], url)
+
+    def test_rejects_shell_injection_and_noncanonical_urls(self):
+        invalid = (
+            "https://host.example/path/packages.adb'; touch /tmp/pwned; #",
+            "https://host.example/path/packages.adb%27",
+            "http://host.example/path/packages.adb",
+            "https://user@host.example/path/packages.adb",
+            "https://host.example:443/path/packages.adb",
+            "https://host.example/path/packages.adb?next=x",
+            "https://host.example/path/packages.adb#fragment",
+            "https://host.example/a/../packages.adb",
+            "https://host.example/a//packages.adb",
+            "https://host.example/path with space/packages.adb",
+            "https://-bad.example/path/packages.adb",
+        )
+        for url in invalid:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                MODULE.validate_repository_url(url)
+
+    def test_rejects_invalid_tags_and_feed_hashes(self):
+        for tag in ("", "../release", "release';id", "tag with spaces", "-leading"):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                MODULE.validate_tag(tag)
+        with self.assertRaises(ValueError):
+            MODULE.write_stamp(self.path, "v2.2", "base", "not-a-hash",
+                               "https://host.example/path/packages.adb")
+
+    def test_rejects_duplicate_and_unknown_json_fields(self):
+        duplicate = '{"format":1,"tag":"x","tag":"y","base":"b","feeds_lock_sha256":"0123456789abcdef","repository_url":"https://host.example/packages.adb"}'
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text(duplicate, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            MODULE.read_stamp(self.path)
+        extra = {
+            "format": 1, "tag": "v2", "base": "b", "feeds_lock_sha256": "0123456789abcdef",
+            "repository_url": "https://host.example/packages.adb", "shell": "must-not-be-evaluated",
+        }
+        self.path.write_text(json.dumps(extra), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            MODULE.read_stamp(self.path)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
