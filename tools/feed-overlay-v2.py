@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Verify the pinned NSS feed, and apply new files from feed-overlay/ if there are any.
 
-The NSS feed is used as he pins it. feed-overlay/ (absent now) holds new files only, never a
-change to one of his: an earlier candidate carried an ECM patch there and raised ECM's package
-release so its packages were not taken for that candidate's; his ECM has moved well past that
-release since. With --check, the prepared feed must be the pinned commit plus the overlay
-files, and nothing else.
+The pinned NSS feed itself is not modified. The tracked feed-overlay/ directory contains
+new files only; it must not replace or alter files already present in his feed. An earlier
+candidate carried an ECM patch there and raised ECM's package release so its packages were not
+taken for that candidate's; his ECM has moved well past that release since. With --check, the
+prepared feed must be the pinned commit plus these overlay files, and nothing else.
 """
 import argparse
 from pathlib import Path

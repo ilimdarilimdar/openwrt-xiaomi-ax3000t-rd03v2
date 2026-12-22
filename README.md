@@ -34,8 +34,11 @@ tested on hardware, and what was not, is in [VALIDATION.md](VALIDATION.md).
   validates the board and NAND, and verifies the images it writes. Its `--wifi-ssid`,
   `--wifi-key`, `--wifi-country` and `--root-password` options set up the installed system.
 - **From an installed v2:** `sysupgrade` in place, settings kept, as on any OpenWrt device.
-  v2.0.0 to v2.1.2 refuse it by mistake: on those, run `sysupgrade -F` with this board's
-  image once ([in-place updates](docs/no-uart-reflash.md#in-place-updates)).
+  v2.0.0 to v2.1.2 refuse this update because of a known false-positive check. Use
+  `sysupgrade -F` only after verifying the exact release SHA-256 and confirming with
+  `sysupgrade -T` that the refusal is the only error. `-F` bypasses every image check,
+  including board compatibility: never use it with an unverified image or an image for
+  another board ([required checks and details](docs/no-uart-reflash.md#in-place-updates)).
 - **From v1.x or another OpenWrt build:** boot the release's RAM installer and run
   `sysupgrade` from there ([the RAM installer without UART](docs/no-uart-reflash.md)). Keeping
   settings carries a v1.x configuration over ([upgrading from v1.x](docs/upgrading-from-v1.md)).
