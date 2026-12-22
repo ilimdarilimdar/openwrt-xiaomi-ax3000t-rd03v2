@@ -124,6 +124,23 @@ tested on hardware, and what was not, is in [VALIDATION.md](VALIDATION.md).
 
 Details are in [VALIDATION.md](VALIDATION.md).
 
+### New upstream field evidence (2026-12-22)
+
+ADCDS v2.1.4 has limited IPv4 mwan3 evidence: the maintainer tested
+load balancing and failover with two **simulated** uplinks after fixing
+nft-backed iptables package dependencies (Issue #60). This is not a
+real-ISP cable-pull test and does not prove WAN bonding or this fork's
+custom ECM patch.
+
+The upstream maintainer advises keeping firewall flow offloading disabled
+when NSS is active. Open reports #62–#65 cover WAN-triggered reboot loops,
+client-dependent 2.4 GHz HE20 rate drops, dnsmasq UDP receive behavior and
+one recoverable Q6 firmware assertion. Their evidence level and limitations
+are recorded in [the RD03v2 upstream review](docs/UPSTREAM_RD03V2_EVIDENCE_RU.md)
+and [the Dual-WAN test plan](docs/dualwan.md).
+
+
+
 ## Documentation
 
 - [Передача проекта следующему ИИ-агенту: текущее состояние, ограничения и план действий](docs/AI_AGENT_HANDOFF_RU.md) — начальная точка для продолжения разработки
