@@ -2,6 +2,7 @@
 """Independent checks of assembled, locally served, and installed v2 artifacts."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,21 @@ import urllib.request
 REPO = Path(__file__).resolve().parents[1]
 PREFIX = 'openwrt-qualcommax-ipq50xx-xiaomi_mi-router-ax3000t-v2'
 BOARD = 'xiaomi,mi-router-ax3000t-v2'
+
+
+STAMP_SPEC = importlib.util.spec_from_file_location(
+    'release_stamp_v2', REPO / 'tools/release-stamp-v2.py')
+RELEASE_STAMP = importlib.util.module_from_spec(STAMP_SPEC)
+STAMP_SPEC.loader.exec_module(RELEASE_STAMP)
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON field: ' + key)
+        result[key] = value
+    return result
 
 
 def run(argv, **kwargs):
@@ -35,9 +51,25 @@ def require(condition, label):
 
 
 def stamp(text):
+    # Current images use the validated JSON schema. Keep the former assignment
+    # format readable for already-flashed v2 images, but never evaluate it.
+    try:
+        parsed = json.loads(text, object_pairs_hook=_unique_json_object)
+    except json.JSONDecodeError:
+        parsed = None
+    if parsed is not None:
+        value = RELEASE_STAMP.validate_stamp(parsed)
+        return {
+            'RD03V2_TAG': value['tag'],
+            'RD03V2_BASE': value['base'],
+            'RD03V2_FEEDS_LOCK': value['feeds_lock_sha256'],
+            'RD03V2_REPO': value['repository_url'],
+        }
+
     result = {}
     for line in text.splitlines():
-        if not re.match(r'^RD03V2_[A-Z_]+=', line):
+        if not re.match(r'^RD03V2_[A-Z_]+=',
+ line):
             continue
         key, value = line.split('=', 1)
         fields = shlex.split(value)
