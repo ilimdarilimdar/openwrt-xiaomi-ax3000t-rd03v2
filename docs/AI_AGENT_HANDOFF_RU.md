@@ -1,37 +1,47 @@
 # Передача проекта следующему ИИ-агенту: Xiaomi AX3000T RD03v2
 
-> Единая точка входа для продолжения разработки. Перед изменением кода сначала сверить branch HEAD, diff и CI. Исторические PASS не переносить на более новые исходники.
+> Единая точка входа для продолжения разработки. Перед изменением кода сверять live branch HEAD, точные blob SHA и CI. Исторические PASS не переносить на более новые исходники.
 
-**Последняя ревизия:** 2026-12-22.
+**Дата ревизии:** 2026-12-22.
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`.
 **Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
-**Source implementation commit:** 16193bfb29eecca103a370270458a779403ac619.
-**Latest patch-envelope repair commit:** f9f33b314ef11ad42037ad81de18e05f6e0e11f3.
-**Latest functional test-harness/code-test HEAD:** `bcd83fd99867237b205804cb91e9c711086e662f`.
-**Latest test-harness revision:** `bcd83fd99867237b205804cb91e9c711086e662f` (de-duplicates the harness and scopes the notifier return-status guard to `ecm_db_init()`; firmware patch/configuration unchanged).
-**Current patch blob:** 3dbe8c97bdab7ee7452fc49b4ae77580788ef659.
-**Current test-harness blob:** `4ace8bf4feed3a2fed02103a9707660ab7054526`.
-**Previous source/test baseline:** 02ee20ec2fe3d8e08fe146360f1bf7ab18eb9791 (new candidate is later and unvalidated).
-**Реестр задач:** [OPEN_ITEMS_REGISTER_RU.md](OPEN_ITEMS_REGISTER_RU.md).
+**Текущая вершина ветки:** `e6bdd149768f43afd9a026eece2b3cec674f031e`.
+**Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460` (последующие шесть коммитов до текущей вершины меняют только документацию/README).
+**ECM implementation origin:** `16193bfb29eecca103a370270458a779403ac619`.
+**Последующие patch commits:** `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
+**Current patch blob:** `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 file sections / 22 hunks).
+**Current regression harness:** commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines).
+**Current build helper:** commit `9724f72d1862261e2aabd69c97ecaf3d35a10629`, blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
+**Current validation workflow:** commit `2e33768bf68295c674fd8b657241d029ab338460`, blob `d1581be9156ac6f1b28f13324527e5f97f950d8c`.
+**Pinned NSS feed:** `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source `51be82d`.
+**Pinned QSDK ECM:** `7894b769eeb64f1c44fde547a107a8b866997590`; Linux 6.18.55.
 
-## Текущий подтверждённый статус
+## Текущий статус
 
-- New source implementation: `16193bfb29eecca103a370270458a779403ac619`; latest patch-envelope repair: `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD: `bcd83fd99867237b205804cb91e9c711086e662f`; current test-harness blob: `4ace8bf4feed3a2fed02103a9707660ab7054526`. It checks unconditional work drain and per-family gate cleanup outside the registered-only branch; pins NSS feed `57c0fa18f847f6cb23992ff3493c6a9131246f4c` / qca-nss-clients source `51be82d`; rejects IPSECMGR/XFRM/KLIPS package declarations in both NSS Makefiles; and blocks seven IPsec Kconfig/package selectors. It also scopes notifier return-status checks to `ecm_db_init()` so unrelated runtime proc-handler assignments are not false positives. The 1,175-line script passes `bash -n`; the current exact-source preflight and full 32-patch queue pass (details below). Firmware source, patch 9002 and build configuration were not changed.
-- Gate-first callback: the first IPv4/IPv6 event atomically sets a family-gated bit and closes its temporary frontend gate before setting pending state/queueing work. Repeated events coalesce without incrementing the temporary counter again.
-- Initial register_fib_notifier replay is handled with a readiness barrier: callback records/gates events but does not queue until registration returns; successful init arms ready and queues one worker.
-- Worker drains pending family bits in a loop. It releases gates only after an empty-pending check under per-net RTNL. Teardown disarms, unregisters, cancels/drains work and cleans residual pending/gated references.
-- Exact NSS feed IPsec notifier exclusion: project `feeds.lock` pins ADCDS/nss-packages at `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source is `51be82d`; neither qca-nss-clients nor qca-nss-drv Makefile declares IPSECMGR/XFRM/KLIPS KernelPackages. The NSS_NLIPSEC_ENABLE selector derives from NSS_DRV_IPSEC_ENABLE, default n. The harness scans both Makefiles and blocks direct/derived IPsec selectors.
-- Exact pinned QSDK 14.0 source SHA `7894b769eeb64f1c44fde547a107a8b866997590` was re-opened from the CodeLinaro mirror. Its tree contains 81 C files; the eight `frontends/cmn/` translation units with `ecm_ipv4_lock`/`ecm_ipv6_lock` acquisitions were reviewed directly. None contains a direct RTNL acquisition or `ASSERT_RTNL*`. `ecm_interface.c` separately uses `rtnl_lock()` for WLAN hook registration, outside a translation unit that acquires either family lock. This is not a whole-program indirect call-graph proof. In particular, packet processing can retain a family lock while `ecm_db_connection_add()` dispatches DB listeners; the standard connection listener reaches `ecm_notifier_connection_added()`, whose external atomic notifier chain is only invoked when a subscriber is registered. The preflight rejects the known IPsec/XFRM Kconfig enable symbols because that subscriber changes the lock-order assumptions. Any new ECM notifier subscriber requires a fresh callback audit. Runtime lockdep/KASAN remains mandatory.
-- Latest code/test HEAD is `bcd83fd99867237b205804cb91e9c711086e662f`. Last observed Actions run #129 is on old SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`, cancelled before jobs. The read-only API returns no workflow run and no commit status for `bcd83fd99867237b205804cb91e9c711086e662f`. This exact-source preflight was run separately in an isolated shell; it is not a GitHub Actions result. The API does not expose why no new run was created.
-- Manual `workflow_dispatch` exists, but neither `full_build=false` nor `full_build=true` has been run for current HEAD. The available GitHub connection exposes no workflow-dispatch action; maintainer must use the Actions UI and verify workflow/repository enablement.
-- Runtime notifier, module load/unload, firewall4/mwan3, conntrack marks, NSS WAN-flow offload, latency/loss/throughput, Warface and soak are **NOT TESTED**.
-- CI uses a temporary P-256 key and example.invalid, publishes no installable firmware. Primary router remains on stock MiWiFi.
+- Patch 9002 содержит gate-first IPv4/IPv6 FIB-rule callback, readiness barrier после initial FIB replay, drain-loop worker, RTNL-serialized final gate release и teardown cleanup. Последующие commits добавили обработку already-absent notifier и исправили patch hunk metadata/offsets.
+- Harness содержит lifecycle, gate-order, readiness, drain, source pin и IPsec/XFRM guards. Последняя ревизия добавила проверку диагностического сообщения в accepted `-ENOENT` unregister path.
+- **Старый standalone preflight PASS не относится к текущим blob.** Он был выполнен для patch `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` и harness `4ace8bf4feed3a2fed02103a9707660ab7054526`. После последующих patch/harness изменений свежий exact-source apply, полная 32-patch queue и `bash -n` текущего harness не подтверждены.
+- Последний Actions run #129 (SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`) отменён до jobs. Для code/test checkpoint `2e33768bf68295c674fd8b657241d029ab338460` нет workflow run или commit status. Workflow отображается как active и содержит manual `workflow_dispatch`, но доступный GitHub connector не умеет запускать dispatch; требуется запуск через GitHub Actions UI.
+- #127 — исторический Static/PREPARE_ONLY PASS на более старой ревизии; full build прерван runner shutdown с exit 143. #124 собрал более раннюю ECM/image revision, но final `verify-v2` завершился FAIL. Ни один результат не подтверждает текущий patch.
+- Текущий C compile, final verifier, registration failure injection, worker churn, lockdep/KASAN, module load/unload, firewall4/mwan3, реальные WAN1/WAN2, conntrack marks, NSS offload, throughput/RTT/loss, game traffic, soak и hardware recovery — **NOT TESTED**.
+- Основной домашний маршрутизатор остаётся на stock MiWiFi. CI artifacts используют ephemeral P-256 key и `example.invalid`; **не прошивать**.
 
-## Harness de-duplication correction — 2026-11-17
+## Следующие действия
 
-Harness review (2026-11-17): commit `325ac7afd406fcf5a79207a1a1efaeeaad937d60` accidentally introduced a second copy of the source-preflight section. Exact comparison confirmed 759/759 duplicate lines. Commit `d81ab86289ccb0f917aacdf553264554208cc7f3` removes the redundant 760-line tail; `7a7df3c6228864ccc8f0a5245a637ebacee5b73e` removes the repeated 27-line IPsec self-test. Commit `bcd83fd99867237b205804cb91e9c711086e662f` scopes notifier return-status checks to `ecm_db_init()`; the previous whole-file grep incorrectly matched the separate runtime sysctl handlers. The final script is 1,175 lines; `bash -n` and the full exact-source preflight pass. The patch applies to the hash-verified QSDK archive and all 32 sorted feed patches apply with OpenWrt `patch -f -p1` semantics. This is a harness correction, not a firmware patch change.
+1. На точном checkpoint `2e33768bf68295c674fd8b657241d029ab338460` выполнить свежий `bash -n`, exact QSDK archive hash/apply, полную sorted 32-patch queue и все source/lifecycle assertions.
+2. Выполнить GitHub Actions `workflow_dispatch` с `full_build=false`; после успешного PREPARE_ONLY запустить `full_build=true` и проверить C compile + final `verify-v2`.
+3. Добавить/выполнить fault injection для IPv4/IPv6 route notifier, FIB notifier registration, initial replay/retry, concurrent rule churn и teardown.
+4. Выполнить lockdep/KASAN или эквивалентную concurrency-проверку RTNL → ECM frontend spinlock.
+5. Только после CI/fault/lockdep PASS перейти к hardware тесту на втором RD03v2 с проверенным recovery path.
+6. Не прошивать CI images и не трогать основной домашний роутер.
 
-The older Actions run #127 preflight log is historical: it applied the prior 9002 patch with 19 hunks. The current patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` has 22 hunks. A fresh run of the committed harness now verifies the exact QSDK archive SHA-256, applies 9002 to pristine source, applies the complete 32-patch queue in sorted order, and passes the source/lifecycle guards. This is a standalone preflight PASS, not CI or compilation.
+**Ниже сохранены исторические записи на даты их выполнения. При расхождении использовать текущий блок выше.**
+
+## Historical harness de-duplication record — 2026-11-17
+
+Harness review (2026-11-17): commit `325ac7afd406fcf5a79207a1a1efaeeaad937d60` accidentally introduced a second copy of the source-preflight section. Exact comparison confirmed 759/759 duplicate lines. Commit `d81ab86289ccb0f917aacdf553264554208cc7f3` removes the redundant 760-line tail; `7a7df3c6228864ccc8f0a5245a637ebacee5b73e` removes the repeated 27-line IPsec self-test. Commit `bcd83fd99867237b205804cb91e9c711086e662f` scopes notifier return-status checks to `ecm_db_init()`; the previous whole-file grep incorrectly matched the separate runtime sysctl handlers. At that historical revision the script was 1,175 lines; `bash -n` and exact-source preflight passed for the then-current patch/harness blobs only. The patch applies to the hash-verified QSDK archive and all 32 sorted feed patches apply with OpenWrt `patch -f -p1` semantics. This is a harness correction, not a firmware patch change.
+
+The older Actions run #127 preflight log is historical: it applied the prior 9002 patch with 19 hunks. The current patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` has 22 hunks. That historical standalone preflight applied the then-current 9002/harness blobs. It does not validate the later teardown/hunk-metadata and harness changes listed in the current status above.
 
 
 ## Следующие действия

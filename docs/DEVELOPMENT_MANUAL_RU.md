@@ -2,7 +2,7 @@
 
 **Назначение:** единая рабочая инструкция для дальнейшей разработки, сборки, проверки, обновления и эксплуатации собственной прошивки RD03v2 с Qualcomm NSS и экспериментальной конфигурацией Dual-WAN.
 
-**Состояние документа:** 17 ноября 2026 года.
+**Состояние документа:** 22 декабря 2026 года.
 
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`
 
@@ -17,13 +17,26 @@
 
 Результат, созданный ИИ, не считается автоматически корректным. Если изменение явно не отмечено как скомпилированное и проверенное на аппаратуре, оно считается непроверенным. Статусы проверки: PASS, FAIL, NOT TESTED и INCONCLUSIVE.
 
-**Текущая инженерная добавка 2026-11-17 (source candidate, ещё не собранная в CI):** patch 9002 code commit `16193bfb29eecca103a370270458a779403ac619` содержит callback-owned IPv4/IPv6 gates, readiness barrier для initial FIB replay, worker drain-loop, RTNL-serialized final release и teardown cleanup. Test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f` (blob `4ace8bf4feed3a2fed02103a9707660ab7054526`) удаляет дубли и ограничивает return-status guard телом `ecm_db_init()`, исключая false positive от runtime proc handlers. Скрипт 1,175 строк; `bash -n`, точный QSDK archive hash/apply, полная 32-patch series и source/lifecycle guards **PASS** в standalone preflight. Patch 9002: 9 sections, 22 hunks. C compilation, full CI, lockdep, fault injection и hardware runtime не выполнены.
+
+## Live status — 2026-12-22
+
+- Branch head `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint `2e33768bf68295c674fd8b657241d029ab338460`.
+- Current patch 9002 blob `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks). Latest follow-up commits: `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
+- Current harness commit/blob `97b617567a33d2384cbadd2029298ce12bf34c2d` / `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines); current build helper blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
+- Earlier exact-source preflight PASS belongs to old patch/harness blobs `3dbe8c...` / `4ace8...`. The current patch and harness have not had a fresh exact-source preflight, full 32-patch queue or syntax check.
+- Latest Actions run #129 is cancelled before jobs; no run/status exists for code/test checkpoint `2e33768bf68295c674fd8b657241d029ab338460`. #124 compiled a previous ECM revision but final verify-v2 failed; #127 passed Static/PREPARE_ONLY but full build stopped with exit 143. Current C compile, final verifier, fault injection, lockdep/KASAN and hardware validation remain NOT TESTED.
+- Workflow is active with manual dispatch, but the connected GitHub toolset has no dispatch action. The owner must launch `full_build=false`, then `true`, through GitHub Actions UI.
+- Main router remains on stock MiWiFi; do not flash CI artifacts (temporary key / `example.invalid`).
+
+
+
+**Историческая инженерная запись 2026-11-17 (source candidate того дня; superseded by live status above):** patch 9002 code commit `16193bfb29eecca103a370270458a779403ac619` содержит callback-owned IPv4/IPv6 gates, readiness barrier для initial FIB replay, worker drain-loop, RTNL-serialized final release и teardown cleanup. Test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f` (blob `4ace8bf4feed3a2fed02103a9707660ab7054526`) удаляет дубли и ограничивает return-status guard телом `ecm_db_init()`, исключая false positive от runtime proc handlers. Скрипт 1,175 строк; `bash -n`, точный QSDK archive hash/apply, полная 32-patch series и source/lifecycle guards **PASS** в standalone preflight. Patch 9002: 9 sections, 22 hunks. C compilation, full CI, lockdep, fault injection и hardware runtime не выполнены.
 
  > Это инженерный план, а не сертификат готовности прошивки. Source implementation: `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair: `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test harness/code-test HEAD: `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob: `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; test harness blob: `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin: `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source: `51be82d`. Gate-first callback closes the family gate before publishing pending state; initial replay work is armed only after register_fib_notifier returns; worker drains pending changes in a loop and releases the gate under RTNL only after an empty check. Full-script Bash syntax, exact QSDK archive hash/apply, the sorted 32-patch queue and source/lifecycle guards now PASS in standalone preflight. CI #127 checked an older 19-hunk 9002 patch; it does not validate current 22-hunk patch. #124 compiled an earlier ECM revision but final verify-v2 failed; #127 full build ended with runner exit 143; current HEAD `bcd83fd99867237b205804cb91e9c711086e662f` has no Actions run/status. C compilation, full verify, kernel fault injection and lockdep remain NOT TESTED. Runtime Dual-WAN/NSS on hardware remains NOT TESTED. CI artifacts use a temporary key and example.invalid; do not flash. Keep the primary router on stock MiWiFi.
 
-### Live status — 2026-11-17
+### Historical live status — 2026-11-17
 
-- Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both qca-nss-clients and qca-nss-drv Makefiles are checked for IPSECMGR/XFRM/KLIPS packages.
+- Historical source/test snapshot only: implementation `16193bfb29eecca103a370270458a779403ac619`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. Current references are in the live-status section above. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both qca-nss-clients and qca-nss-drv Makefiles are checked for IPSECMGR/XFRM/KLIPS packages.
 - Pinned OpenWrt/NSS tree: c36db6321c11595dc45a160cdab36b5c2d787744; kernel Linux 6.18.55.
 - Pinned QSDK 14.0 ECM source: 7894b769eeb64f1c44fde547a107a8b866997590; archive SHA-256 remains in ECM feed Makefile.
 - New gate-first callback, initial-replay readiness barrier and drain-loop are source-committed. Regression harness checks gate-before-pending, ready barrier, worker drain and teardown cleanup.
@@ -79,7 +92,7 @@ pinned `conntrack-tools` 1.4.8. См. `docs/dualwan.md`.
 - Родительский проект: `ADCDS/openwrt-xiaomi-ax3000t-rd03v2`
 - `main`: `14a07fbf317a00d2c592c7ffd262bcc3f4b6328c`
 - Рабочая ветка: `work/rd03v2-dualwan-mwan3-baseline`
-- Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both qca-nss-clients and qca-nss-drv Makefiles are checked for IPSECMGR/XFRM/KLIPS packages.
+- Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; historical test-harness checkpoint `bcd83fd99867237b205804cb91e9c711086e662f`; historical patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; historical harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both qca-nss-clients and qca-nss-drv Makefiles are checked for IPSECMGR/XFRM/KLIPS packages.
 - GitHub compare на 15.11.2026: общая точка с `main` — `14a07fbf317a00d2c592c7ffd262bcc3f4b6328c`, рабочая ветка `behind_by=0` (она содержит `main`). В ранней проверке было `ahead_by=52`, в более поздней — `ahead_by=54`; счётчик включает документационные commits и не означает столько же изменений прошивки. Перед PR/merge проверять live refs, не полагаться на сохранённое число. Merge/rebase из `main` на этой контрольной точке не требуется.
 
 Сверять refs/SHA заново перед каждой работой: ветки и upstream со временем меняются. Не выполнять merge или rebase автоматически.
@@ -97,7 +110,7 @@ pinned `conntrack-tools` 1.4.8. См. `docs/dualwan.md`.
 - `.github/workflows/rd03v2-validation.yml`;
 - документация сборки, Dual-WAN, ECM, тест-план и handoff.
 
-Patch 9002 **есть в active overlay**. Current 22-hunk gate-first revision now passes exact pinned-source apply, the full 32-patch feed series and static source/lifecycle guards in standalone preflight. It has not yet been compiled in CI. Runtime correctness and NSS-safe failover **не доказаны на железе**. Ветка не содержит готовой аппаратно проверенной конфигурации второго WAN. Полный перечень работ — [OPEN_ITEMS_REGISTER_RU.md](OPEN_ITEMS_REGISTER_RU.md).
+Patch 9002 **есть в active overlay**. The latest 22-hunk revision has not had a fresh exact-source apply/full 32-patch preflight after the later teardown/hunk-metadata updates; it has not been compiled in CI. Runtime correctness and NSS-safe failover **не доказаны на железе**. Ветка не содержит готовой аппаратно проверенной конфигурации второго WAN. Полный перечень работ — [OPEN_ITEMS_REGISTER_RU.md](OPEN_ITEMS_REGISTER_RU.md).
 
 ### 2.3. Исторические результаты CI #124–#129 (16.11.2026)
 

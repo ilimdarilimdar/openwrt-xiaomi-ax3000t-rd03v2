@@ -1,20 +1,36 @@
 # Реестр незакрытых задач — Xiaomi AX3000T RD03v2
 
-**Назначение:** единый список того, что осталось проверить, исправить, спроектировать или осознанно отложить. Этот файл — рабочий журнал, а не обещание готовности прошивки. Каждый пункт закрывается только по указанному критерию и с доказательством в CI, логе или протоколе стендового теста.
+**Назначение:** единый список того, что осталось проверить, исправить, спроектировать или осознанно отложить. Это рабочий журнал, а не обещание готовности прошивки. Каждая задача закрывается только по CI, логу или протоколу стендового теста.
 
 **Дата ревизии:** 2026-12-22
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`
-**Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
+**Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`
+**Устройство:** только Xiaomi AX3000T RD03v2 / Qualcomm IPQ5018. Не переносить выводы и образы на RD03/RD23 MediaTek.
 
-**Контрольная точка:** code/test HEAD: `bcd83fd99867237b205804cb91e9c711086e662f`. Последующие изменения рабочей ветки после этой точки являются документационными и не меняют прошивочные исходники, конфигурацию или patch 9002.
-Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. Latest harness scopes notifier return-status checks to `ecm_db_init()` and excludes unrelated proc-handler assignments. Exact QSDK archive hash/apply, full sorted 32-patch series and source/lifecycle guards **PASS** in standalone preflight; C compilation and runtime fault injection remain NOT TESTED.
-**Устройство:** только Xiaomi AX3000T RD03v2 / Qualcomm IPQ5018. Не переносить выводы и образы на другие аппаратные ревизии.
+## Текущая контрольная точка — 2026-12-22
 
-## Текущая контрольная точка — 2026-11-17
+- **Вершина рабочей ветки:** `e6bdd149768f43afd9a026eece2b3cec674f031e`. После code/test snapshot ниже добавлены шесть документационных коммитов; GitHub compare подтверждает, что они не меняют исходники прошивки, patch 9002, test harness или build helper.
+- **Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460` (включает актуальные на 17 ноября правки patch, regression harness, build helper и workflow).
+- **ECM implementation origin:** `16193bfb29eecca103a370270458a779403ac619`.
+- **Последующие изменения patch 9002:** `d2c5ee6ab384cf35467a5f0939f5df691cb38509` (already-absent notifier teardown), `108072bafad7e0fd485153ea1c2a19ad513e63f6` (hunk metadata), `da638b7f9f274f4e123f980a74a1e73fe77e7900` (hunk coordinate).
+- **Текущий patch blob:** `86454d5c8f8d786f2694f5ec2068141fa9e732a6` — 9 файловых секций, 22 hunks.
+- **Текущий regression harness:** commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`, 1,162 строк. Последнее изменение добавило assertion диагностического сообщения для принятого `-ENOENT` пути unregister.
+- **Текущий build helper:** `tools/finish-build-v2.sh`, commit `9724f72d1862261e2aabd69c97ecaf3d35a10629`, blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
+- **Текущий workflow:** commit `2e33768bf68295c674fd8b657241d029ab338460`, blob `d1581be9156ac6f1b28f13324527e5f97f950d8c`. GitHub API показывает workflow state `active`; в нём есть boolean `workflow_dispatch`.
+- **Критическое уточнение по тестам:** ранее записанный standalone PASS относился к предыдущим blob patch `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` и harness `4ace8bf4feed3a2fed02103a9707660ab7054526`. После более поздних изменений teardown/hunk metadata/harness **свежий exact-source preflight и `bash -n` для текущих blob не подтверждены**. Не переносить старый PASS на текущую версию.
+- **CI:** последняя видимая Actions run — #129, SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`, conclusion `cancelled` до jobs. #128 тоже отменён; #127 прошёл Static/PREPARE_ONLY на более старой ревизии, но full build завершился shutdown (exit 143); #124 собрал более старый ECM/image, но final `verify-v2` завершился FAIL. Для checkpoint `2e33768bf68295c674fd8b657241d029ab338460` нет workflow run и commit status; для последующих docs-only commits запуск тоже не ожидается из-за `paths-ignore`. Доступный GitHub connector не предоставляет workflow-dispatch action, поэтому ручной запуск должен выполнить владелец через GitHub Actions UI.
+- **NOT TESTED на текущем checkpoint:** fresh apply текущего patch, текущий `bash -n`/harness run, C compilation текущего ECM, final `verify-v2`, fault injection, lockdep/KASAN, runtime ECM load/unload, firewall4/mwan3, реальные два WAN, NSS counters/throughput, latency/loss, Warface и hardware soak.
+- Основной роутер остаётся на stock MiWiFi. CI artifacts используют временный P-256 key и `example.invalid`; их нельзя прошивать.
+
+## Историческая контрольная точка — 2026-11-17
+
+> Следующий раздел сохраняет результаты того дня. Указанная там фраза о том, что после bcd83 были только документационные коммиты, впоследствии оказалась неверной: позже менялись patch 9002 (d2c5ee / 108072 / da638), harness (97b617), build helper (9724) и validation workflow (2e337). Современные статусы приведены в верхнем блоке; старые PASS относятся только к старым blob SHA.
+
+
 
 - Рабочая ветка: work/rd03v2-dualwan-mwan3-baseline.
 - Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. Exact NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; preflight scans both qca-nss-clients and qca-nss-drv Makefiles.
-- Последующие документационные изменения после code/test checkpoint не меняют прошивочные исходники, конфигурацию, патчи или исполняемую логику тестов.
+- После контрольной точки bcd83 последовали не только документационные коммиты: были изменены teardown/hunk metadata в patch 9002, harness, build helper и workflow. Их точные SHA и текущий validation status зафиксированы в верхнем блоке; повторная проверка не выполнена.
 - Candidate 9002 закрывает per-family gate непосредственно в atomic callback на первом ADD/DEL событии, использует readiness barrier для initial FIB replay, drain-loop worker, RTNL-serialized final gate release и teardown cleanup.
 - Callback закрывает gate до публикации pending bit. Повторные события coalesce и не увеличивают temporary-stop counter повторно. Во время initial register_fib_notifier replay callback не queue-ит worker; после успешного return caller выставляет ready и ставит один worker.
 - Worker обрабатывает pending IPv4/IPv6 bits циклом и открывает gates только после пустого pending snapshot под per-net RTNL. Teardown disarm-ит queueing, unregister-ит notifier, drain/cancel-ит work и очищает остаточные gated/pending state.
@@ -24,7 +40,7 @@ Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope
 - NOT TESTED: C compilation, initial replay/retry, injected IPv4/IPv6/FIB registration failures, worker churn stress, module load/unload, firewall4/mwan3 failover, conntrack marks, NSS datapath, throughput/RTT/loss, game traffic, soak и recovery.
 - Основной домашний роутер остаётся на stock MiWiFi. CI-образы используют временный P-256 key и example.invalid; это не installable release и их нельзя прошивать.
 
-## Оценка зрелости проекта — 2026-11-17
+## Историческая оценка зрелости проекта — 2026-11-17
 
 **Инженерный прогресс: 44%. Готовность к установке как пользовательского релиза: около 10%.**
 
@@ -81,7 +97,7 @@ Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope
 
 **Приоритет:** P0 — блокирует любые заявления о завершённой сборке и переход к прошивке.
 
-**Текущий статус:** active patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` (implementation `16193bfb29eecca103a370270458a779403ac619`, envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`); current test harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`, code/test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`. The duplicated source-preflight and IPsec test blocks are removed; the return-status guard is now scoped to `ecm_db_init()`. Full-script Bash syntax and exact-source/full-queue preflight PASS; no firmware source or patch 9002 change. C compilation, full CI and runtime fault injection remain **NOT TESTED**.
+**Текущий статус на 2026-12-22:** patch blob `86454d5c8f8d786f2694f5ec2068141fa9e732a6`; current harness commit/blob `97b617567a33d2384cbadd2029298ce12bf34c2d` / `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`. Предыдущий exact-source/full-queue standalone PASS относился к старым blob `3dbe8c...` / `4ace8...`. Для текущих blob fresh preflight, `bash -n`, C compilation, full CI и runtime fault injection **NOT TESTED**.
 
 Действия:
 1. Maintainer должен повторно включить Actions в UI репозитория. После этого запустить manual dispatch на точном branch ref: сначала `full_build=false`, затем `true`. Не создавать пустые или документационные коммиты ради запуска.
@@ -97,7 +113,7 @@ Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope
 
 Workflow уже обновлён: добавлен `workflow_dispatch` с boolean input `full_build`. Значение `false` (default) должно запускать только Static + PREPARE_ONLY; `true` — также full-build + `verify-v2`. Ручной запуск из любого ref, кроме `work/rd03v2-dualwan-mwan3-baseline`, отклоняется. Обычный push-trigger с `[full-build]` сохранён.
 
-**Ограничение на текущей проверке (API snapshot 2026-11-17):** для code/test HEAD `bcd83fd99867237b205804cb91e9c711086e662f` отсутствуют workflow run и commit status. Последний ранее наблюдавшийся run #129 отменён до создания jobs. Причина отсутствия нового запуска API не раскрывает. Перед ручными dispatch `full_build=false` и `true` maintainer должен проверить страницу Actions и repository/workflow settings. Standalone preflight PASS не является CI.
+**Ограничение на текущей проверке (API snapshot 2026-12-22):** для checkpoint `2e33768bf68295c674fd8b657241d029ab338460` нет workflow run или commit status. Latest visible run #129 отменён до jobs. Workflow API показывает `active`; ручной `workflow_dispatch` доступен в GitHub UI, но в подключённом GitHub toolset нет действия для запуска dispatch. Standalone preflight старых blob не является CI для текущего candidate.
 
 **Критерий закрытия:** после повторного включения Actions выполнить реальный manual dispatch с `full_build=false` и подтвердить, что full-build job пропущен; затем выполнить `true` и подтвердить full-build + final `verify-v2`. Сохранить run IDs и результаты. Существующие safeguards — ephemeral P-256 key, `example.invalid`, отсутствие публикации образов — должны остаться.
 
@@ -189,7 +205,7 @@ Pinned QSDK 14.0 инициализирует ECM DB до IPv4/IPv6 packet front
 
 **Что ещё требуется:** на точном QSDK archive проверить применение patch 9002 после полной сортированной ECM patch series; проверить raw `patch -f -p1` и offsets; собрать `qca-nss-ecm`; добавить/выполнить fault injection отдельно для IPv4 route notifier, IPv6 route notifier и FIB notifier; подтвердить first-error propagation, rollback только успешных notifier, drain worker, освобождение DB без leak/oops/deadlock и нормальную повторную загрузку модуля.
 
-**Текущий статус:** transactional registration rollback и gate-first callback/drain-loop находятся в active patch 9002 (implementation `16193bfb29eecca103a370270458a779403ac619`, envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`, blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`). Current harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526` (code/test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`) проверяет source lifecycle, unconditional cleanup after failed initial FIB registration, exact NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`, qca-nss-clients source `51be82d`, отсутствие IPSECMGR/XFRM/KLIPS package declarations в обоих NSS Makefiles и семь прямых/производных IPsec Kconfig symbols. Full-script Bash syntax, exact QSDK archive apply и полная 32-patch queue **PASS** в standalone preflight. C compilation, runtime fault injection и module load/unload — **NOT TESTED**. ECM-05 остаётся открытым до CI и fault-injection evidence.
+**Текущий статус:** transactional registration rollback и gate-first callback/drain-loop остаются candidate в patch 9002 (blob `86454d5c8f8d786f2694f5ec2068141fa9e732a6`). Current harness `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` проверяет lifecycle и accepted `-ENOENT` diagnostic. Однако более поздние изменения patch/harness не прошли свежий exact QSDK archive apply/full 32-patch queue. C compilation, runtime fault injection, module load/unload, lockdep/KASAN и hardware validation **NOT TESTED**. ECM-05 остаётся открытым.
 
 ### ECM-06 — Gate-first FIB callback и drain всех pending worker passes
 

@@ -31,9 +31,18 @@ Manual dispatches from any other ref are rejected. Normal push behavior is uncha
 
 The source-level dispatch gate is checked by Static validation. A real Actions UI dispatch with both `false` and `true` is still required before CI-04 is closed.
 
-### Current GitHub Actions availability — 2026-11-17
+### Historical GitHub Actions availability — 2026-11-17
 
-The read-only Actions API snapshot on 2026-11-17 returns 129 total runs; #129 (SHA e398b3f) remains the latest and was cancelled before jobs. No workflow run exists for code/test HEAD `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`; its combined commit-status list is empty. The latest test-harness correction removed a duplicated 760-line source-preflight tail and a redundant IPsec self-test; full-script Bash syntax passes. No #130 run is visible. The API does not expose why no run was created. The last UI observation (2026-11-16) reported a usage-related pause, but the current UI state has not been rechecked. Treat the current source/test candidate as NOT CI-VALIDATED.
+Historical snapshot only: #129 was the latest run at that date and was cancelled before jobs. It does not describe the current patch/harness blobs or establish CI for later commits.
+
+### Current GitHub Actions status — 2026-12-22
+
+The workflow is `active` and contains boolean `workflow_dispatch`. The latest
+visible run is still #129 (SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`),
+cancelled before jobs. There is no workflow run or commit status for the current
+code/test checkpoint `2e33768bf68295c674fd8b657241d029ab338460`. The available GitHub connector has no
+workflow-dispatch action; the owner must trigger `full_build=false` and then
+`true` in the GitHub Actions UI. The current candidate remains **NOT CI-VALIDATED**.
 
 ## Automatic PREPARE_ONLY job
 
@@ -122,16 +131,16 @@ _Last live GitHub Actions check: 2026-11-15._
 
 Hardware validation remains **NOT TESTED**. A successful source preflight, build or `verify-v2.sh` is not a hardware stability claim.
 
-## Current branch status — 2026-11-17
+## Current branch status — 2026-12-22
 
-- Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `6c25f32b9b38a3b3e92e0d01d227e34b73fa2e8b`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both NSS package Makefiles are checked for IPsec manager declarations.
-- Candidate 9002 closes per-family frontend gates in the atomic callback on the first event, defers queueing during initial FIB replay, drains pending bits in a worker loop, serializes final empty-check/gate release under per-net RTNL and cleans residual gate refs during teardown.
-- Test harness has source guards for callback gate-before-pending order, readiness barrier, drain-loop, final gate release and teardown cleanup. Latest revision `7a7df3c6228864ccc8f0a5245a637ebacee5b73e` removes the duplicated 760-line source-preflight tail and redundant 27-line IPsec self-test. The current script is 1,151 newline-terminated lines and passed full-script `bash -n`; full source preflight has not run on the current 22-hunk patch.
-- Exact QSDK apply, full 32-patch ECM queue, current C compilation, current full verify-v2, fault injection and lockdep/KASAN are **NOT TESTED**. RTNL → frontend spinlock ordering requires lockdep confirmation.
-- Last run is #129 (cancelled before jobs); #128 cancelled before jobs; #127 passed Static/PREPARE_ONLY but full build ended with runner shutdown (exit 143). #124 remains the last image-generating full build and final verify-v2 failed on an earlier ECM revision.
-- Workflow has boolean-gated workflow_dispatch; actual full_build=false/true dispatches have not run for code/test HEAD `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`. The read-only API shows #129 latest and no commit status for that HEAD. The last UI pause observation was 2026-11-16; current UI state was not rechecked.
-- Runtime/hardware Dual-WAN/NSS and release acceptance remain **NOT TESTED**. CI images use a temporary signing key and example.invalid; do not flash them.
-
+- Current branch head: `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
+- Patch 9002 blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6`; latest follow-up commits d2c5ee (already-absent notifier teardown), 108072 (hunk metadata), da638 (hunk coordinate).
+- Test harness blob: `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`, 1,162 lines; latest harness commit `97b617567a33d2384cbadd2029298ce12bf34c2d`.
+- Build helper blob: `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`; workflow blob: `d1581be9156ac6f1b28f13324527e5f97f950d8c`.
+- Earlier standalone exact-source preflight PASS covered older patch/harness blobs `3dbe8c...` / `4ace8...`. Fresh exact apply, full sorted 32-patch queue and `bash -n` have **NOT BEEN RE-RUN** on current blobs.
+- No current CI run/status exists for `2e33768bf68295c674fd8b657241d029ab338460`. #124 is an earlier full build with final verifier FAIL; #127 Static/PREPARE_ONLY PASS but full-build interrupted; #128/#129 cancelled before jobs.
+- Current ECM compile, final verify-v2, fault injection, lockdep/KASAN, module lifecycle, firewall4/mwan3, real two-WAN failover, fwmark/conntrack behavior and NSS datapath are **NOT TESTED**.
+- Runtime/hardware validation and recovery on the second RD03v2 are **NOT TESTED**. CI uses a disposable key and `example.invalid`; do not flash CI artifacts. Keep primary router on stock MiWiFi.
 
 ## Historical validation snapshot — run #124 (2026-11-16)
 

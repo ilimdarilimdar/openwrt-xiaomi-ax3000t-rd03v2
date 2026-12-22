@@ -31,32 +31,47 @@ load balancing/failover на двух simulated uplinks. Issue #62–#65 доб�
 как регрессионные входы. Это не меняет статусы CI, C build или hardware
 validation этого форка и не закрывает ни одну задачу.
 
-## 2. Текущий подтверждённый baseline
+## 2. Текущий baseline и validation status — 2026-12-22
 
-Snapshot: 2026-11-17. Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current test-harness/code-test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`. Bash syntax, exact QSDK archive hash/apply, full sorted 32-patch queue and source/lifecycle guards **PASS** in standalone preflight; CI remains NOT TESTED.
+Code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`; current branch HEAD: `e6bdd149768f43afd9a026eece2b3cec674f031e`.
+Current patch blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks).
+Current harness: commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob
+`0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines). Current build
+helper blob: `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
 
-| Этап | Текущий подтверждённый результат |
+| Этап | Результат на текущей ревизии |
 |---|---|
-| Унаследованная платформа RD03v2/NSS | Подтверждалась upstream-релизом v2.1.3; это не проверяет новые Dual-WAN изменения |
-| mwan3 2.12.5 / LuCI / nft-backed xtables | Выбраны в конфигурации и manifest; пакетная сборка текущей ревизии **NOT CI-VALIDATED** |
-| ECM patch 9002 gate-first callback + drain-loop | Реализовано в source candidate; exact QSDK apply и полная 32-patch series **PASS** в standalone preflight; compile и runtime tests **NOT TESTED** |
-| Callback behavior | Gate закрывается до pending-bit queue; initial replay queue откладывается до возврата register_fib_notifier; runtime поведение **NOT TESTED** |
-| Worker drain | Pending bits обрабатываются циклом; gate release только после empty snapshot под RTNL. Проверка всех 81 C-файлов exact QSDK 14.0 SHA не нашла прямого RTNL acquisition/assertion в восьми translation units с family spinlocks. Harness guard консервативно запрещает RTNL в любом таком translation unit. Indirect call graph, lockdep и fault-injection **NOT TESTED** |
-| CI #123/#124 | Применение/компиляция относятся к более ранним версиям patch 9002 |
-| CI #124 qca-nss-ecm compilation / images | **PASS для более ранней версии patch**; нельзя переносить на 16193bf |
-| CI #124 final verify-v2 | **FAIL**: watchdog 20 PASS / 26 FAIL и два ECM source-fingerprint false negative после AUTOREMOVE |
-| CI #127 | Static + PREPARE_ONLY **PASS**; full-build прерван runner shutdown, exit 143 |
-| CI #128–#129 | **CANCELLED** до создания jobs |
-| Current candidate | Для code/test HEAD `bcd83fd` нет workflow run/commit status. Standalone exact-source preflight PASS; manual dispatch false/true не запускались |
-| Runtime FIB notifier / ECM module lifecycle | **NOT TESTED** |
-| Hardware Dual-WAN/NSS, WAN failover, RTT/loss/throughput | **NOT TESTED** |
+| RD03v2 / IPQ5018 target, NSS base и pinned feed | Исходники и pins присутствуют; это не подтверждает работу custom Dual-WAN |
+| mwan3 2.12.5 / LuCI / nft-backed xtables | Пакеты выбраны в конфигурации; upstream #60 проверял только два simulated uplinks; hardware/runtime нашего форка **NOT TESTED** |
+| ECM patch 9002 | Текущая редакция обновлена после последнего исторического preflight; exact QSDK apply/full 32-patch queue для текущего blob **NOT TESTED** |
+| Current harness | Последняя ревизия добавила проверку `-ENOENT` diagnostic; fresh `bash -n` и full script execution для текущего blob **NOT TESTED** |
+| CI #124 | Более ранняя ECM revision compiled and images generated; final `verify-v2` **FAIL** |
+| CI #127 | Static + PREPARE_ONLY **PASS** для старой ревизии; full-build прерван runner shutdown (exit 143) |
+| CI #128–#129 | Cancelled before jobs; #129 remains latest visible run |
+| Current checkpoint `2e33768bf68295c674fd8b657241d029ab338460` | Нет workflow run и commit status; latest full CI evidence не относится к текущему patch |
+| C compilation / final verifier текущего ECM | **NOT TESTED** |
+| Registration failure injection / replay / worker churn | **NOT TESTED** |
+| Lockdep/KASAN / module load-unload | **NOT TESTED** |
+| Реальный firewall4/mwan3, два WAN, failover и NSS mark datapath | **NOT TESTED** |
+| Hardware throughput/RTT/loss, Wi-Fi soak, Warface | **NOT TESTED** |
+
+**Исторический standalone PASS:** ранее точный QSDK archive hash/apply, sorted 32-patch queue,
+source/lifecycle guards и `bash -n` проходили для старых blob:
+patch `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`, harness
+`4ace8bf4feed3a2fed02103a9707660ab7054526`. Эти результаты не засчитываются
+для текущих blob `86454d...` / `0f93bc...`.
+
+Workflow is reported active and has boolean manual dispatch. The connected
+GitHub interface does not provide a dispatch action; owner must trigger
+`full_build=false` and then `true` in GitHub Actions UI. CI artifacts use
+a disposable signing key and `example.invalid`; do not flash them.
 
 ### ECM lock-order source audit — 2026-11-16
-### Harness duplication defect and correction — 2026-11-17
+### Historical harness duplication defect and correction — 2026-11-17
 
-The harness at commit `325ac7a` had a second source-preflight block exactly matching 759/759 lines of the first block. It repeated the source archive download, raw patch application, complete 32-patch queue and source assertions. This was removed (760 lines) in `d81ab86289ccb0f917aacdf553264554208cc7f3`. A separate repeated 27-line IPsec self-test was removed in `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`. The final script has 1,175 lines. A whole-file grep falsely matched the separate runtime route sysctl handlers; the committed fix scopes the return-status check to `ecm_db_init()` and includes a negative control. Full-script Bash syntax and the complete standalone exact-source preflight PASS.
+At the historical harness revision, commit `325ac7a` had a second source-preflight block exactly matching 759/759 lines of the first block. It repeated the source archive download, raw patch application, complete 32-patch queue and source assertions. This was removed (760 lines) in `d81ab86289ccb0f917aacdf553264554208cc7f3`. A separate repeated 27-line IPsec self-test was removed in `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`. The then-current script had 1,175 lines. A whole-file grep falsely matched separate runtime route sysctl handlers; a later commit scoped the return-status check to `ecm_db_init()`. These historical PASS results do not validate the later current patch/harness blobs.
 
-Historical caution: run #127 reports 19 patch hunks for an older 9002 revision and does not validate the current patch. The current 22-hunk patch has now passed exact QSDK 14.0 archive apply and the full 32-patch feed series in a standalone run. C compilation and CI are still required.
+Historical caution: run #127 reports 19 patch hunks for an older 9002 revision and does not validate the current patch. The 22-hunk patch at that historical point passed exact QSDK 14.0 archive apply and the full 32-patch feed series in a standalone run. Later patch/harness changes require a fresh run. C compilation and CI remain required.
 
 
 ### Exact NSS feed IPsec/XFRM notifier exclusion — 2026-11-17

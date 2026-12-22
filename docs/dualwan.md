@@ -28,24 +28,17 @@ The authoritative task list and closure criteria are in
   OpenWrt patch application path (`patch -f -p1`) against the hash-verified
   QSDK source and after the complete sorted ECM feed patch queue.
 
-## Current validation status — 2026-11-17
+## Current validation status — 2026-12-22
 
-- Working branch: work/rd03v2-dualwan-mwan3-baseline.
-- Source implementation `16193bfb29eecca103a370270458a779403ac619`; patch-envelope repair `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`; current code/test checkpoint `bcd83fd99867237b205804cb91e9c711086e662f`; active patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. The branch has documentation-only commits after the code/test checkpoint; they do not alter firmware sources, configuration, patch 9002 or executable test logic. The exact firmware/code-test baseline remains `bcd83fd99867237b205804cb91e9c711086e662f`. NSS feed pin `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source version `51be82d`; both NSS package Makefiles are checked for IPSECMGR/XFRM/KLIPS declarations.
-- Candidate 9002 closes per-family gates directly in the atomic callback on the first ADD/DEL event, uses a readiness barrier for initial FIB replay, a drain-loop worker, RTNL-serialized final gate release and teardown cleanup.
-- The callback closes the gate before publishing the pending bit. Repeated events coalesce and do not increment the temporary-stop counter repeatedly. During initial register_fib_notifier replay the callback does not queue work; after successful return the caller arms ready and schedules one worker.
-- Live rule ADD/DEL callbacks run under per-net RTNL. Worker uses the same RTNL lock for pending snapshot and final empty-check/gate release; it does not hold RTNL across synchronize_net() or the ECM DB walk.
-- **Standalone source preflight PASS:** exact pinned QSDK archive SHA-256 verified; patch 9002 applies to pristine source; all 32 sorted ECM feed patches apply with OpenWrt `patch -f -p1` semantics; source/lifecycle guards pass. Full harness Bash syntax also passes. This is not a GitHub Actions result and does not compile the module.
-- This remains **NOT CI-VALIDATED**. Current code/test checkpoint `bcd83fd99867237b205804cb91e9c711086e662f` has no workflow run and no commit status. Latest Actions run is #129 on older SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`, cancelled before jobs; #128 was also cancelled. #127 passed Static/PREPARE_ONLY but full-build was interrupted by runner shutdown (exit 143).
-- CI #123/#124 apply/source guards and #124 compile/image generation refer to an earlier patch version. #124 final verify-v2 failed (watchdog 20/46 and two AUTOREMOVE source-fingerprint false negatives).
-- Manual `workflow_dispatch` exists with `full_build=false/true`, but neither dispatch has run for the current code/test checkpoint. The available GitHub connection supports read-only workflow inspection but does not expose a workflow-dispatch action.
-- RTNL → ECM frontend spinlock ordering still requires lockdep. C compilation of the current patch, registration/replay failure injection, worker churn, lockdep/KASAN, runtime stress and hardware tests remain NOT TESTED.
-- PREPARE_ONLY artifact #124 selected RD03v2 qualcommax/ipq50xx, mwan3, LuCI mwan3, ECM/NSS and nft-compatible xtables packages. Three unrelated Kconfig diagnostics remained for Qt5 GUI, fwknopd/LuCI fwknopd and squeezelite-custom; those packages were unset. Selected NSS dependency cycle was absent after tree patch 0014.
-- Userspace conntrack CLI is **not selected**. iptables-mod-conntrack-extra is not that CLI; selective WAN-mark-based conntrack cleanup is not implemented.
-- CI uses a disposable signing key and example.invalid; it does not publish installable firmware. **Do not flash CI images.**
-- Exact NSS IPsec exclusion: the pinned feed does not declare IPSECMGR/XFRM/KLIPS KernelPackages; the derived `NSS_NLIPSEC_ENABLE` depends on `NSS_DRV_IPSEC_ENABLE` (default n). The harness rejects the enable symbols and future package declarations. Other feeds or notifier subscribers still require a fresh audit.
-- Runtime firewall4/mwan3, Dual-WAN failover, conntrack marks, ECM/NSS datapath, throughput, RTT, jitter, packet loss and game traffic are **NOT TESTED**. Primary home router remains on stock MiWiFi; testing is reserved for a second RD03v2 after build and recovery gates pass.
-
+- Working branch head: `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
+- ECM implementation origin: `16193bfb29eecca103a370270458a779403ac619`; subsequent patch commits: `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
+- Current patch blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks). Current harness: commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`, 1,162 lines.
+- Current build helper: `tools/finish-build-v2.sh` blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`; workflow checkpoint `2e33768bf68295c674fd8b657241d029ab338460`.
+- The previously reported standalone exact-source preflight PASS belongs to older patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` and harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. **Current exact-source apply, current harness syntax, and the full 32-patch queue have not been re-run after the later patch/harness changes.**
+- Latest Actions run is #129 on SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`, cancelled before jobs. #127 Static/PREPARE_ONLY pass and #124 compile/image results belong to earlier source revisions; #124 final `verify-v2` failed. No workflow run or commit status exists for `2e33768bf68295c674fd8b657241d029ab338460`.
+- The workflow is active and includes boolean `workflow_dispatch`; the connected GitHub interface does not provide a dispatch action. The owner must start `full_build=false`, then `true`, in the GitHub Actions UI.
+- Current ECM C compilation, final verifier, failure injection, lockdep/KASAN, firewall4/mwan3 runtime, WAN failover, conntrack marks, NSS datapath, throughput/RTT/loss and second-device hardware tests are **NOT TESTED**.
+- CI uses a disposable signing key and `example.invalid`; it does not publish an installable image. Do not flash CI artifacts. Primary router remains on stock MiWiFi.
 
 ## Upstream field evidence — 2026-12-22
 
@@ -362,7 +355,7 @@ The active candidate is
 It is a separate RD03v2/QSDK 14.0 adaptation applied after the pinned ECM feed
 patch queue and patch 9001.
 
-The gate-first ECM source candidate was introduced in `16193bfb29eecca103a370270458a779403ac619`; its patch-envelope repair is `f9f33b314ef11ad42037ad81de18e05f6e0e11f3`. The latest functional test-harness/code-test commit is `7a7df3c6228864ccc8f0a5245a637ebacee5b73e`; current patch blob: `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`; current test-harness blob: `6c25f32b9b38a3b3e92e0d01d227e34b73fa2e8b`. The harness now contains one copy of the source-preflight, checks exact NSS feed metadata, scans both qca-nss-clients and qca-nss-drv Makefiles for IPSECMGR/XFRM/KLIPS package declarations and rejects direct/derived IPsec Kconfig selectors. Full-script Bash syntax passes; exact current-source apply, CI, C compilation and runtime remain NOT TESTED.
+The gate-first ECM source candidate originated in `16193bfb29eecca103a370270458a779403ac619`. Current patch blob is `86454d5c8f8d786f2694f5ec2068141fa9e732a6`; current regression harness commit/blob is `97b617567a33d2384cbadd2029298ce12bf34c2d` / `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`. The harness contains the source-preflight, lifecycle, exact NSS feed and IPsec/XFRM guards. Earlier exact-source preflight PASS applies only to the older patch/harness blobs recorded in the historical log. The current patch/harness have not had a fresh exact-source apply, full 32-patch queue or syntax run; C compilation, full CI and runtime remain NOT TESTED.
 
 No workflow run or successful commit status is associated with the current source/test candidate; Actions API still shows #129 as the latest run. Hardware module lifecycle, FIB churn, mwan3 failover, conntrack behavior, NSS/ECM counters, throughput, CPU, latency, packet loss and recovery on the second RD03v2 are **NOT TESTED**.
 
