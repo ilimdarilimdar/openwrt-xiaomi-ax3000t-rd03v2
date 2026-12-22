@@ -2,7 +2,7 @@
 
 > Единая точка входа для продолжения разработки. Перед изменением кода сначала сверить branch HEAD, diff и CI. Исторические PASS не переносить на более новые исходники.
 
-**Последняя ревизия:** 2026-11-17.
+**Последняя ревизия:** 2026-12-22.
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`.
 **Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
 **Source implementation commit:** 16193bfb29eecca103a370270458a779403ac619.
@@ -518,3 +518,32 @@ CI-образ на temporary key/`example.invalid` годится как док�
 - Exact QSDK 14.0 source review confirms an indirect path that must remain explicit in future audits: in the IPv4 ported frontend, `ecm_ipv4_lock` can remain held across `ecm_db_connection_add()`; that function dispatches the DB listener after dropping `ecm_db_lock`; the standard listener calls `ecm_notifier_connection_added()`, which invokes the external atomic notifier chain only when a subscriber is registered. The default listener's node/host/mapping callbacks are NULL. See [ported frontend](https://github.com/CodeLinaro-mirror/qsdk_oss_lklm_qca-nss-ecm/blob/7894b769eeb64f1c44fde547a107a8b866997590/frontends/cmn/ecm_ported_ipv4.c#L783-L846), [DB connection listener dispatch](https://github.com/CodeLinaro-mirror/qsdk_oss_lklm_qca-nss-ecm/blob/7894b769eeb64f1c44fde547a107a8b866997590/ecm_db/ecm_db_connection.c#L3935-L3953), [ECM notifier](https://github.com/CodeLinaro-mirror/qsdk_oss_lklm_qca-nss-ecm/blob/7894b769eeb64f1c44fde547a107a8b866997590/ecm_notifier.c#L173-L194).
 - The current harness's IPsec/XFRM config rejection is intentional: a notifier subscriber is an external call path not proven safe merely by grepping the eight frontend translation units. Keep the guard until every selected subscriber is audited. Do not enable IPsec/XFRM as an incidental config change.
 - Functional preflight harness/code-test HEAD `7a7df3c6228864ccc8f0a5245a637ebacee5b73e` removes the duplicated 760-line source-preflight tail and redundant 27-line IPsec guard self-test. No firmware patch, config or feed pin changed. Full-script Bash syntax passes; exact pinned QSDK preflight, compile, fault injection, lockdep/KASAN and hardware tests remain **NOT TESTED**.
+
+
+### 2026-12-22 — upstream ADCDS evidence review
+
+Добавлен [UPSTREAM_RD03V2_EVIDENCE_RU.md](UPSTREAM_RD03V2_EVIDENCE_RU.md);
+Dual-WAN руководство, README и OPEN_ITEMS_REGISTER синхронизированы с
+публичными данными upstream ADCDS v2.1.4.
+
+Ключевые уточнения:
+
+- Issue #60 подтверждает установку mwan3 и базовый IPv4 load balancing /
+  failover только на двух симулированных uplinks. Это не физический
+  cable-pull test и не доказательство агрегации одного потока.
+- Upstream v2.1.4 не содержит v1.14 FIB-rule notifier. Наш patch 9002
+  остаётся отдельной v2/QSDK 14.0 адаптацией. До свежего полного CI,
+  сборки, fault injection, lockdep/KASAN и второго RD03v2 runtime test
+  он не считается работающим.
+- Upstream maintainer рекомендует не включать firewall flow offloading
+  поверх NSS. Issue #62 содержит reboot reports; один пользователь
+  сообщил, что выключение flow offloading остановило reboot loop, но
+  причинная связь не установлена. UCI options `flow_offloading` и
+  `flow_offloading_hw` надо фиксировать отдельно.
+- Issues #63–65 добавлены как регрессионные наблюдения: клиент-зависимый
+  HE20, dnsmasq UDP socket report с нештатными параметрами и один
+  восстановившийся Q6 assert.
+- Эти изменения документационные. Firmware source, patch 9002, feeds,
+  Kconfig и executable test harness не менялись. Не прошивать эту ветку
+  и CI artifacts; главный роутер остаётся на stock до прохождения gates.
+
