@@ -20,7 +20,7 @@
 
 ## Live status — 2026-12-22
 
-- Branch head `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint `2e33768bf68295c674fd8b657241d029ab338460`.
+- Branch HEAD: resolve the live GitHub ref before work; latest code/test integration checkpoint `2e33768bf68295c674fd8b657241d029ab338460`.
 - Current patch 9002 blob `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks). Latest follow-up commits: `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
 - Current harness commit/blob `97b617567a33d2384cbadd2029298ce12bf34c2d` / `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines); current build helper blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
 - Earlier exact-source preflight PASS belongs to old patch/harness blobs `3dbe8c...` / `4ace8...`. The current patch and harness have not had a fresh exact-source preflight, full 32-patch queue or syntax check.
@@ -84,7 +84,7 @@ pinned `conntrack-tools` 1.4.8. См. `docs/dualwan.md`.
 - Не считать наличие пакета mwan3 доказательством работоспособного Dual-WAN.
 - Не считать наличие NSS-пакетов доказательством, что конкретный поток действительно ускорен.
 
-## 2. Текущая точка проекта
+## 2. Историческая точка проекта — 2026-11-17 (текущий статус см. выше)
 
 ### 2.1. Репозиторий и ветки
 

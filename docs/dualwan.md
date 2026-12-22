@@ -30,7 +30,7 @@ The authoritative task list and closure criteria are in
 
 ## Current validation status — 2026-12-22
 
-- Working branch head: `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
+- Working branch HEAD: resolve the live GitHub ref before work; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
 - ECM implementation origin: `16193bfb29eecca103a370270458a779403ac619`; subsequent patch commits: `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
 - Current patch blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks). Current harness: commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`, 1,162 lines.
 - Current build helper: `tools/finish-build-v2.sh` blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`; workflow checkpoint `2e33768bf68295c674fd8b657241d029ab338460`.

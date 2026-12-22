@@ -133,7 +133,7 @@ Hardware validation remains **NOT TESTED**. A successful source preflight, build
 
 ## Current branch status — 2026-12-22
 
-- Current branch head: `e6bdd149768f43afd9a026eece2b3cec674f031e`; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
+- Current branch HEAD: resolve the live GitHub ref before work; latest code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`.
 - Patch 9002 blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6`; latest follow-up commits d2c5ee (already-absent notifier teardown), 108072 (hunk metadata), da638 (hunk coordinate).
 - Test harness blob: `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05`, 1,162 lines; latest harness commit `97b617567a33d2384cbadd2029298ce12bf34c2d`.
 - Build helper blob: `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`; workflow blob: `d1581be9156ac6f1b28f13324527e5f97f950d8c`.

@@ -9,7 +9,7 @@
 
 ## Текущая контрольная точка — 2026-12-22
 
-- **Вершина рабочей ветки:** `e6bdd149768f43afd9a026eece2b3cec674f031e`. После code/test snapshot ниже добавлены шесть документационных коммитов; GitHub compare подтверждает, что они не меняют исходники прошивки, patch 9002, test harness или build helper.
+- **Вершина рабочей ветки:** определяется live ref GitHub и намеренно не копируется сюда, поскольку документационный commit снова изменит HEAD. После code/test snapshot добавлены только документационные изменения; они не меняют исходники прошивки, patch 9002, test harness, build helper или Kconfig.
 - **Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460` (включает актуальные на 17 ноября правки patch, regression harness, build helper и workflow).
 - **ECM implementation origin:** `16193bfb29eecca103a370270458a779403ac619`.
 - **Последующие изменения patch 9002:** `d2c5ee6ab384cf35467a5f0939f5df691cb38509` (already-absent notifier teardown), `108072bafad7e0fd485153ea1c2a19ad513e63f6` (hunk metadata), `da638b7f9f274f4e123f980a74a1e73fe77e7900` (hunk coordinate).

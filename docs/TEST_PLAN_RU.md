@@ -33,7 +33,7 @@ validation этого форка и не закрывает ни одну зад
 
 ## 2. Текущий baseline и validation status — 2026-12-22
 
-Code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`; current branch HEAD: `e6bdd149768f43afd9a026eece2b3cec674f031e`.
+Code/test integration checkpoint: `2e33768bf68295c674fd8b657241d029ab338460`; resolve the current branch HEAD from the live GitHub ref before every run.
 Current patch blob: `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 sections / 22 hunks).
 Current harness: commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob
 `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines). Current build

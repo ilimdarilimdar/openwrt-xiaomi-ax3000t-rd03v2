@@ -5,8 +5,8 @@
 **Дата ревизии:** 2026-12-22.
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`.
 **Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
-**Текущая вершина ветки:** `e6bdd149768f43afd9a026eece2b3cec674f031e`.
-**Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460` (последующие шесть коммитов до текущей вершины меняют только документацию/README).
+**Текущая вершина ветки:** не фиксируется в документе, поскольку каждый документационный commit меняет HEAD. Перед работой читать live ref GitHub; code/test checkpoint указан отдельно.
+**Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460`. Последующие изменения branch HEAD после этой точки документальные и не меняют код прошивки, patch 9002, harness или build helper.
 **ECM implementation origin:** `16193bfb29eecca103a370270458a779403ac619`.
 **Последующие patch commits:** `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
 **Current patch blob:** `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 file sections / 22 hunks).
@@ -44,9 +44,9 @@ Harness review (2026-11-17): commit `325ac7afd406fcf5a79207a1a1efaeeaad937d60` a
 The older Actions run #127 preflight log is historical: it applied the prior 9002 patch with 19 hunks. The current patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` has 22 hunks. That historical standalone preflight applied the then-current 9002/harness blobs. It does not validate the later teardown/hunk-metadata and harness changes listed in the current status above.
 
 
-## Следующие действия
+## Исторические следующие действия — 2026-11-17
 
-1. Проверить GitHub Actions UI/settings и выполнить manual dispatch `full_build=false` для текущего code/test HEAD `bcd83fd99867237b205804cb91e9c711086e662f`; подтвердить Static/PREPARE_ONLY.
+Ниже приведён план, составленный до последующих изменений patch/harness. Использовать текущий план в начале handoff, а не эти старые SHA.
 2. После PREPARE_ONLY выполнить `full_build=true`: C compilation `qca-nss-ecm`, image generation и полный `verify-v2.sh`. Отдельно сохранить логи и результаты.
 3. Выполнить fault injection initial replay/retry, IPv4/IPv6 route notifier registration, FIB notifier registration и worker events during defunct pass.
 4. Запустить lockdep/KASAN/concurrency/load-unload checks, особенно обратные/косвенные зависимости вокруг RTNL → ECM frontend spinlock; статический guard для прямого RTNL acquisition внутри family-lock critical section не заменяет lockdep.
@@ -54,7 +54,7 @@ The older Actions run #127 preflight log is historical: it applied the prior 900
 6. Не прошивать CI images и не трогать основной домашний роутер.
 
 
-## Текущая контрольная точка
+## Историческая контрольная точка — 2026-11-17
 
 - Устройство: Xiaomi Mi Router AX3000T **RD03v2**, Qualcomm IPQ5018, 256 MiB RAM, NAND. Не переносить образ на другие аппаратные ревизии.
 - OpenWrt/NSS base: `c36db6321c11595dc45a160cdab36b5c2d787744`.
@@ -98,9 +98,9 @@ The older Actions run #127 preflight log is historical: it applied the prior 900
 - Pinned generic kernel config enables `CONFIG_FIB_RULES`, `CONFIG_IP_ADVANCED_ROUTER` and `CONFIG_IP_MULTIPLE_TABLES`; project config requests IPv6 multiple tables. `verify-v2.sh` checks final built kernel symbols.
 - Three unrelated Kconfig recursive-dependency diagnostics remain: Qt5 GUI, fwknopd/LuCI fwknopd and squeezelite-custom. Those packages are unset in final `.config`; the selected NSS cycle is absent after tree patch 0014. Keep warnings visible and re-check after feed changes.
 
-### Next actions
+### Historical next actions — 2026-11-17
 
-1. Контрольная code/test точка: `bcd83fd99867237b205804cb91e9c711086e662f`; active patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`, test harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. Bash syntax, exact QSDK archive hash/apply, full 32-patch series and source/lifecycle guards **PASS** in standalone preflight. C compile, full CI and runtime remain NOT TESTED.
+1. Контрольная code/test точка того снимка: `bcd83fd99867237b205804cb91e9c711086e662f`; active patch blob `3dbe8c97bdab7ee7452fc49b4ae77580788ef659`, test harness blob `4ace8bf4feed3a2fed02103a9707660ab7054526`. Bash syntax, exact QSDK archive hash/apply, full 32-patch series and source/lifecycle guards **PASS** in standalone preflight. C compile, full CI and runtime remain NOT TESTED.
 2. Получить завершённый full CI именно после транзакционного rollback patch: exact QSDK archive apply, вся 32-patch ECM queue, C compilation `qca-nss-ecm`, image generation и полный `verify-v2.sh` без FAIL. Перед этим maintainer должен восстановить Actions, если репозиторий по-прежнему находится на паузе; затем выполнить manual dispatch `false` и `true`.
 3. Отдельно выполнить fault injection отказов IPv4 route notifier, IPv6 route notifier и FIB notifier; проверить first-error propagation, partial-registration cleanup, worker drain и повторную загрузку модуля.
 4. Только после успешного CI подготовить второй RD03v2 и recovery-метод. Проверить module load/unload, FIB rule churn, mwan3 tracker `disconnected`, netifd `ifdown`/cable pull, оба WAN, conntrack marks, NSS/ECM counters, throughput, CPU, RTT и loss.
