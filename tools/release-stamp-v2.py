@@ -26,6 +26,11 @@ def validate_tag(value):
 def validate_repository_url(value, allow_http=False):
     if not isinstance(value, str) or not value or len(value) > 2048:
         raise ValueError("repository URL must be a non-empty string of at most 2048 characters")
+    # urllib.parse.urlsplit() silently strips ASCII tabs/newlines (and CR) before
+    # parsing. Reject them in the original value first: the unmodified URL is also
+    # written verbatim to distfeeds.list, where those characters would split lines.
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in value):
+        raise ValueError("repository URL must not contain ASCII control characters")
     try:
         parsed = urlsplit(value)
     except ValueError as exc:
