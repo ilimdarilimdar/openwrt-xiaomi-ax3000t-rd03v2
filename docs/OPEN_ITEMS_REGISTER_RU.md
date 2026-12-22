@@ -2,7 +2,7 @@
 
 **Назначение:** единый список того, что осталось проверить, исправить, спроектировать или осознанно отложить. Этот файл — рабочий журнал, а не обещание готовности прошивки. Каждый пункт закрывается только по указанному критерию и с доказательством в CI, логе или протоколе стендового теста.
 
-**Дата ревизии:** 2026-11-17
+**Дата ревизии:** 2026-12-22
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`
 **Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
 
@@ -380,6 +380,121 @@ mwan3 распределяет независимые flows/соединения
 - оба image-файла созданы.
 
 Для релиза должны быть отдельно PASS: полный build/verifier, image/package/signature integrity, аппаратный boot/recovery, firewall4/mwan3 runtime, WAN1 и WAN2, failover events, ECM runtime, NSS counters/throughput, latency/loss, stability soak и release repository. Остальное явно остаётся NOT TESTED или NOT IMPLEMENTED.
+
+## Дополнение 2026-12-22 — upstream field evidence и новые проверки
+
+Ниже — результаты сверки с ADCDS RD03v2 v2.1.4. Это входные данные для
+плана испытаний нашего форка, а не закрытые задачи и не подтверждение
+готовности нашей ветки.
+
+### DW-07 — Подтвердить реальный IPv4 Dual-WAN на втором RD03v2
+
+**Приоритет:** P1, после актуального full CI и hardware recovery gate.
+
+Upstream Issue #60 подтверждает установку mwan3 после добавления
+nft-backed iptables dependencies и IPv4 load balancing/failover на двух
+симулированных uplinks. Это не заменяет тест двух реальных ISP.
+
+**Действия:**
+1. Поднять WAN1 и WAN2 независимо и проверить netifd, адреса, шлюзы, DNS,
+   MTU и физические DSA-порты.
+2. Проверить failover при tracker `disconnected`, затем отдельно при
+   netifd `ifdown` и физическом отключении кабеля.
+3. Проверить возврат WAN, повторную регистрацию правил, новую сессию и
+   судьбу старой сессии отдельно.
+4. Выполнить weighted balancing на множестве независимых потоков и снять
+   byte counters каждого WAN.
+
+**Критерий закрытия:** повторяемые тесты обоих реальных каналов с
+`mwan3 status`, `ip rule`, route tables, conntrack marks, WAN captures,
+ECM/NSS counters, throughput, RTT/jitter/loss. Суммарную скорость не
+объявлять по одному TCP-потоку.
+
+### ECM-05 — Сопоставить patch 9002 с upstream v2 limitation
+
+**Приоритет:** P0 для любых заявлений о рабочем NSS Dual-WAN.
+
+Upstream v2.1.4 не содержит v1.14 FIB-rule notifier; upstream VALIDATION
+указывает, что issue #36 на v2 не воспроизвели, но полный mwan3 + PPPoE
+bench всё ещё нужен. Наш 9002 — отдельная адаптация под pinned QSDK 14.0
+и Linux 6.18, а не перенос upstream patch 0030.
+
+**Действия:** сохранить отдельные acceptance cases для rule ADD/DEL,
+mwan3 tracker-only `disconnected`, netifd `ifdown`, кабельного failover,
+conntrack mark и NSS egress. Сначала свежий full CI/build на точном HEAD,
+затем registration/replay/error-unwind/fault injection, lockdep/KASAN и
+аппаратный тест на втором RD03v2.
+
+**Критерий закрытия:** полный build/verifier и повторяемый аппаратный
+результат с доказательством правильного WAN egress и ECM/NSS counters.
+Standalone preflight или наличие notifier marker в старом артефакте
+не закрывает задачу.
+
+### NSS-04 — Flow Offloading не должен конфликтовать с NSS
+
+**Приоритет:** P1.
+
+Upstream maintainer в Issue #62 рекомендует держать firewall flow
+offloading выключенным при NSS. Пользовательское сообщение 2026-12-21
+говорит, что отключение flow offloading устранило reboot loop, но
+первопричина не доказана, а точный UCI-переключатель не установлен.
+
+**Действия:** зафиксировать `flow_offloading` и `flow_offloading_hw`
+отдельно в базовой конфигурации и тестовом протоколе. Не включать их
+автоматически. На изолированном втором устройстве проверять только одну
+переменную за запуск, с netconsole и ECM/NSS counters.
+
+**Критерий закрытия:** документированное соответствие каждого UCI option
+реальному datapath на этом образе и отсутствие регрессии reboot/throughput
+при выбранных значениях. До этого сохранять NSS-safe default.
+
+### WIFI-02 — HE20 2.4 GHz client-dependent regression
+
+**Приоритет:** P2.
+
+Upstream Issue #63 содержит замеры падения AP TX rate до 6 Mbit/s в HE20.
+Эффект зависел от клиента: Intel AX201 заметно выигрывал от HT20, а
+Samsung S24 в follow-up сохранял более высокую среднюю скорость в HE20
+несмотря на rate drops.
+
+**Критерий закрытия:** тест HE20/HT20 минимум на AX201 и современном
+телефоне, отдельно downlink/uplink, station bitrate/retries/failures,
+iperf3 LAN-only и latency under load. Не форсировать HT20 глобально на
+основании одного клиента.
+
+### SVC-01 — dnsmasq UDP receive regression report
+
+**Приоритет:** P2, только вторичный стенд.
+
+Upstream Issue #64 описывает drops DNS/DHCP UDP sockets на v2.1.4 /
+Linux 6.18.55, но reporter использовал нестандартные socket buffer и
+dnsmasq параметры, а первопричина не подтверждена.
+
+**Критерий закрытия:** контролируемое воспроизведение на штатной
+конфигурации с сохранёнными версиями dnsmasq/kernel, `/proc/net/udp`,
+`/proc/net/snmp`, RAM и logread. Не добавлять автоматический dnsmasq
+restart без диагностического критерия и подтверждённого теста.
+
+### WIFI-03 — Q6 / QCN6122 multi-day soak
+
+**Приоритет:** P2, перед release.
+
+Upstream Issue #65 описывает один Q6 assert после около 9.5 суток
+работы; kernel восстановил радио примерно за 3 секунды, сам router
+не перезагрузился.
+
+**Критерий закрытия:** длительный soak с NSS Wi-Fi offload, сохранением
+remoteproc/Q6 logs, watchdog receipts, uptime и клиентскими probe/ping.
+Один успешно восстановленный assert не следует трактовать ни как
+доказательство стабильности, ни как массовый дефект.
+
+Источники и подробная градация доказательств:
+[UPSTREAM_RD03V2_EVIDENCE_RU.md](UPSTREAM_RD03V2_EVIDENCE_RU.md),
+[ADCDS Issue #60](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/60),
+[#62](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/62),
+[#63](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/63),
+[#64](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/64),
+[#65](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/65).
 
 ---
 
