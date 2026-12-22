@@ -6,13 +6,13 @@
 **Репозиторий:** `ilimdarilimdar/openwrt-xiaomi-ax3000t-rd03v2`.
 **Рабочая ветка:** `work/rd03v2-dualwan-mwan3-baseline`.
 **Текущая вершина ветки:** не фиксируется в документе, поскольку каждый документационный commit меняет HEAD. Перед работой читать live ref GitHub; code/test checkpoint указан отдельно.
-**Последний code/test integration checkpoint:** `2e33768bf68295c674fd8b657241d029ab338460`. Последующие изменения branch HEAD после этой точки документальные и не меняют код прошивки, patch 9002, harness или build helper.
+**Live branch HEAD на 2026-12-22 14:34:23 UTC:** `138ba34203350ab418c78525682e61bd577b4fac` (документационный commit `docs: clarify FIB notifier RTNL context`). **Последний non-documentation commit:** `96e83777d109e0b60e79198fb04a64991313fe76` (`fix: reject control characters in release repository URLs`); два последующих commit `48a57def029774bc6181f034ddb9c6bdc90e095c` и `138ba34203350ab418c78525682e61bd577b4fac` меняют только документацию. Перед новой работой всё равно читать live ref.
 **ECM implementation origin:** `16193bfb29eecca103a370270458a779403ac619`.
 **Последующие patch commits:** `d2c5ee6ab384cf35467a5f0939f5df691cb38509`, `108072bafad7e0fd485153ea1c2a19ad513e63f6`, `da638b7f9f274f4e123f980a74a1e73fe77e7900`.
 **Current patch blob:** `86454d5c8f8d786f2694f5ec2068141fa9e732a6` (9 file sections / 22 hunks).
 **Current regression harness:** commit `97b617567a33d2384cbadd2029298ce12bf34c2d`, blob `0f93bcfb33ec656ff28bf6ea091ef98aa09bfa05` (1,162 lines).
-**Current build helper:** commit `9724f72d1862261e2aabd69c97ecaf3d35a10629`, blob `b05fa5d415ee3c04e53afb2ddd472a9415a3bcd5`.
-**Current validation workflow:** commit `2e33768bf68295c674fd8b657241d029ab338460`, blob `d1581be9156ac6f1b28f13324527e5f97f950d8c`.
+**Current build helper:** commit `8023b07a127963338d43e69c97ecaf3d35a10629`, blob `55665c99f8e1f3338e4c50f0d81c08b87f773b36`.
+**Current validation workflow:** commit `6a1b1e5ea4bc2e2e78fb869208bdd30233302827`, blob `4518ed667b0d5acc7a25046209982a4040906644`.
 **Pinned NSS feed:** `57c0fa18f847f6cb23992ff3493c6a9131246f4c`; qca-nss-clients source `51be82d`.
 **Pinned QSDK ECM:** `7894b769eeb64f1c44fde547a107a8b866997590`; Linux 6.18.55.
 
@@ -21,14 +21,14 @@
 - Patch 9002 содержит gate-first IPv4/IPv6 FIB-rule callback, readiness barrier после initial FIB replay, drain-loop worker, RTNL-serialized final gate release и teardown cleanup. Последующие commits добавили обработку already-absent notifier и исправили patch hunk metadata/offsets.
 - Harness содержит lifecycle, gate-order, readiness, drain, source pin и IPsec/XFRM guards. Последняя ревизия добавила проверку диагностического сообщения в accepted `-ENOENT` unregister path.
 - **Старый standalone preflight PASS не относится к текущим blob.** Он был выполнен для patch `3dbe8c97bdab7ee7452fc49b4ae77580788ef659` и harness `4ace8bf4feed3a2fed02103a9707660ab7054526`. После последующих patch/harness изменений свежий exact-source apply, полная 32-patch queue и `bash -n` текущего harness не подтверждены.
-- Последний Actions run #129 (SHA `e398b3f598b6b4adcabd2e7d99fc5b2c7ce4991b`) отменён до jobs. Для code/test checkpoint `2e33768bf68295c674fd8b657241d029ab338460` нет workflow run или commit status. Workflow отображается как active и содержит manual `workflow_dispatch`, но доступный GitHub connector не умеет запускать dispatch; требуется запуск через GitHub Actions UI.
+- После workflow revision `2e33768bf68295c674fd8b657241d029ab338460` Git history содержит 20 commits. В этом диапазоне менялись `build.sh`, `finish-build-v2.sh`, release tooling, `verify-v2.sh`, workflow, добавлены JSON release-stamp parser и prepared-tree manifest с regression tests. ECM patch 9002 и `tools/test-ecm-fib-rule-patch.sh` не менялись; текущие blob SHA указаны выше. Latest non-documentation commit — `96e8377`; два более поздних commits — docs-only. Actions run #129 (SHA `e398b3f...`) остаётся последним видимым run и отменён до jobs. Для SHA `96e8377` нет workflow run/status; для live HEAD `138ba342...` нет check-runs/status. Два последних docs-only commits не должны запускать push workflow из-за `paths-ignore`; отсутствие запуска на code commit `96e8377` остаётся необъяснённым. Workflow active и содержит manual `workflow_dispatch`, но доступный GitHub connector не предоставляет dispatch action; запускать через GitHub Actions UI.
 - #127 — исторический Static/PREPARE_ONLY PASS на более старой ревизии; full build прерван runner shutdown с exit 143. #124 собрал более раннюю ECM/image revision, но final `verify-v2` завершился FAIL. Ни один результат не подтверждает текущий patch.
 - Текущий C compile, final verifier, registration failure injection, worker churn, lockdep/KASAN, module load/unload, firewall4/mwan3, реальные WAN1/WAN2, conntrack marks, NSS offload, throughput/RTT/loss, game traffic, soak и hardware recovery — **NOT TESTED**.
 - Основной домашний маршрутизатор остаётся на stock MiWiFi. CI artifacts используют ephemeral P-256 key и `example.invalid`; **не прошивать**.
 
 ## Следующие действия
 
-1. На точном checkpoint `2e33768bf68295c674fd8b657241d029ab338460` выполнить свежий `bash -n`, exact QSDK archive hash/apply, полную sorted 32-patch queue и все source/lifecycle assertions.
+1. На live branch HEAD `138ba34203350ab418c78525682e61bd577b4fac` выполнить свежий `bash -n`, exact QSDK archive hash/apply, полную sorted 32-patch queue и все source/lifecycle assertions для текущих patch/harness blobs.
 2. Выполнить GitHub Actions `workflow_dispatch` с `full_build=false`; после успешного PREPARE_ONLY запустить `full_build=true` и проверить C compile + final `verify-v2`.
 3. Добавить/выполнить fault injection для IPv4/IPv6 route notifier, FIB notifier registration, initial replay/retry, concurrent rule churn и teardown.
 4. Выполнить lockdep/KASAN или эквивалентную concurrency-проверку RTNL → ECM frontend spinlock.
