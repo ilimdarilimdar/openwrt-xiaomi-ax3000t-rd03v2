@@ -23,14 +23,15 @@ def validate_tag(value):
     return value
 
 
-def validate_repository_url(value):
+def validate_repository_url(value, allow_http=False):
     if not isinstance(value, str) or not value or len(value) > 2048:
         raise ValueError("repository URL must be a non-empty string of at most 2048 characters")
     try:
         parsed = urlsplit(value)
     except ValueError as exc:
         raise ValueError("invalid repository URL") from exc
-    if parsed.scheme != "https":
+    allowed_schemes = ("https", "http") if allow_http else ("https",)
+    if parsed.scheme not in allowed_schemes:
         raise ValueError("repository URL must use HTTPS")
     if not parsed.hostname or not HOST_RE.fullmatch(parsed.hostname):
         raise ValueError("repository URL must use a valid ASCII DNS hostname")
@@ -45,13 +46,13 @@ def validate_repository_url(value):
     return value
 
 
-def validate_stamp(stamp):
+def validate_stamp(stamp, allow_http=False):
     if not isinstance(stamp, dict) or set(stamp) != FIELDS:
         raise ValueError("release stamp must contain exactly the documented fields")
     if type(stamp.get("format")) is not int or stamp.get("format") != 1:
         raise ValueError("unsupported release stamp format")
     validate_tag(stamp.get("tag"))
-    validate_repository_url(stamp.get("repository_url"))
+    validate_repository_url(stamp.get("repository_url"), allow_http=allow_http)
     base = stamp.get("base")
     if not isinstance(base, str) or not base or len(base) > 512 or any(ord(ch) < 32 for ch in base):
         raise ValueError("invalid release base metadata")
@@ -85,7 +86,9 @@ def _read_legacy_stamp(raw):
         values[mapping[match.group(1)]] = match.group(2)
     if set(values) != set(mapping.values()):
         raise ValueError("incomplete legacy release stamp")
-    return validate_stamp({"format": 1, **values})
+    # The former writer allowed HTTP URLs. Keep that narrow legacy compatibility,
+    # while all new JSON stamps and writes remain HTTPS-only.
+    return validate_stamp({"format": 1, **values}, allow_http=True)
 
 
 def read_stamp(path):

@@ -65,6 +65,13 @@ class ReleaseStampTests(unittest.TestCase):
         self.path.write_text(legacy, encoding="utf-8")
         self.assertEqual(MODULE.read_stamp(self.path)["tag"], "v2.1.0")
 
+        legacy_http = legacy.replace("https://example.invalid", "http://example.invalid")
+        self.path.write_text(legacy_http, encoding="utf-8")
+        self.assertEqual(
+            MODULE.read_stamp(self.path)["repository_url"],
+            "http://example.invalid/rd03v2-ci/packages.adb",
+        )
+
         malicious = legacy.replace("v2.1.0", "v2.1.0';touch /tmp/rd03v2-pwned;#")
         self.path.write_text(malicious, encoding="utf-8")
         with self.assertRaises(ValueError):
