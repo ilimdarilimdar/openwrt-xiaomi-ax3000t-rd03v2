@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 
 FORMAT = 1
@@ -70,6 +69,8 @@ def feed_links(tree):
 
 def directory_state(directory):
     directory = Path(directory)
+    if directory.is_symlink():
+        return {"@root": sha256(b"symlink\0" + os.fsencode(os.readlink(directory)))}
     result = {}
     if directory.is_dir():
         for path in sorted(directory.rglob("*")):
@@ -78,8 +79,10 @@ def directory_state(directory):
                 value = b"symlink\0" + os.fsencode(os.readlink(path))
             elif path.is_file():
                 value = b"file\0" + path.read_bytes()
+            elif path.is_dir():
+                value = b"directory\0"
             else:
-                continue
+                value = b"special\0"
             result[relative] = sha256(value)
     return result
 
@@ -171,7 +174,7 @@ def verify_manifest(tree, manifest_path, source_repo):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    create = commands.add_parser("create", help="record prepared state outside the build tree")
+    create = commands.add_parser("create", help="record prepared state outside both Git worktrees")
     create.add_argument("--tree", required=True, type=Path)
     create.add_argument("--manifest", required=True, type=Path)
     create.add_argument("--source-repo", required=True, type=Path)

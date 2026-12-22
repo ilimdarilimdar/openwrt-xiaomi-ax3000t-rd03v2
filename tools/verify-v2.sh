@@ -100,7 +100,7 @@ if [ -f "$X/etc/rd03v2-release" ] && [ -f "$X/lib/apk/db/installed" ]; then
 		RD03V2_BASE=''
 		RD03V2_REPO=''
 	fi
-	chk "release stamp JSON schema" "$stamp_ok" yes
+	chk "release stamp format/schema" "$stamp_ok" yes
 	# The installed packages, from the image's own apk database ("name - version", as a
 	# manifest): with per-device rootfs, the target's .manifest covers only the shared root.
 	M=$W/manifest.txt
